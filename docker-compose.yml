@@ -1,0 +1,124 @@
+version: "3.9"
+
+# Dev/baseline compose. IMPORTANT: enforce outbound egress for the worker via a real proxy/firewall/network policy in production.
+# Docker network separation alone is NOT sufficient egress control.
+
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - backend
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - backend
+
+  api:
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      MONGODB_URI: mongodb://mongo:27017/codevigil
+      REDIS_URL: redis://redis:6379
+      STAGING_DIR: /app/staging
+      WORKER_TMP_DIR: /app/tmp
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      - "4000:4000"
+    read_only: true
+    tmpfs:
+      - /tmp
+    volumes:
+      - staging:/app/staging
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:4000/api/v1/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    networks:
+      - backend
+      - frontend
+
+  worker:
+    build:
+      context: .
+      dockerfile: server/Dockerfile.worker
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      MONGODB_URI: mongodb://mongo:27017/codevigil
+      REDIS_URL: redis://redis:6379
+      STAGING_DIR: /app/staging
+      WORKER_TMP_DIR: /app/tmp
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    read_only: true
+    tmpfs:
+      - /tmp
+    volumes:
+      - staging:/app/staging:ro
+      - worker_tmp:/app/tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    # Resource limits (Compose-compatible). For Swarm use deploy.resources.
+    mem_limit: 512m
+    cpus: 1.0
+    pids_limit: 256
+    networks:
+      - backend
+      - worker_egress
+
+  # REQUIRED for production: place an egress proxy here and route worker through it.
+  # Configure proxy ACL to allow ONLY api.github.com:443 and api.osv.dev:443.
+  # Block private/link-local/metadata IPv4+IPv6. Without this, do not treat deployment as safe.
+  # egress-proxy:
+  #   image: your-proxy-image
+  #   networks: [worker_egress, public_egress]
+
+volumes:
+  mongo_data:
+  redis_data:
+  staging:
+  worker_tmp:
+
+networks:
+  frontend:
+  backend:
+    internal: true
+  worker_egress:
+    # In production make this internal and force traffic via egress-proxy.
+    internal: false

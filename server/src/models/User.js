@@ -1,0 +1,25 @@
+import mongoose from "mongoose";
+
+const userSchema = new mongoose.Schema(
+  {
+    email: { type: String, required: true, unique: true, lowercase: true, trim: true, index: true },
+    name: { type: String, required: true, trim: true, maxlength: 100 },
+    passwordHash: { type: String, required: true },
+    settings: {
+      scanRetentionDays: { type: Number, default: 30, min: 1, max: 365 },
+    },
+  },
+  { timestamps: true }
+);
+
+userSchema.methods.toSafeJSON = function () {
+  return {
+    id: this._id.toString(),
+    email: this.email,
+    name: this.name,
+    settings: this.settings,
+    createdAt: this.createdAt,
+  };
+};
+
+export const User = mongoose.model("User", userSchema);

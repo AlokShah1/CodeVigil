@@ -50,8 +50,8 @@ function withTestDefaults(source) {
     JWT_ACCESS_SECRET: "test-access-secret-123456",
     JWT_REFRESH_SECRET: "test-refresh-secret-123456",
     CSRF_SECRET: "test-csrf-secret-123456",
-    COOKIE_SECURE: "false",
     ...source,
+    COOKIE_SECURE: source.COOKIE_SECURE ?? "false",
   };
 }
 

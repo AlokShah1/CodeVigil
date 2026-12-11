@@ -21,10 +21,10 @@ export function AppLayout() {
     navigate("/login");
   };
   return (
-    <div className="min-h-screen bg-main text-ink">
+    <div className="min-h-screen text-ink">
       <a className="skip-link" href="#main">Skip to content</a>
       <div className="mx-auto flex min-h-screen max-w-[1600px]">
-        <aside className="hidden w-64 shrink-0 border-r border-line bg-panel/90 px-4 py-5 md:block">
+        <aside className="hidden w-64 shrink-0 border-r border-line bg-panel/80 backdrop-blur-xl px-4 py-5 md:block">
           <Link to="/" className="mb-8 flex items-center gap-3 px-2">
             <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand text-white">
               <Shield size={20} />

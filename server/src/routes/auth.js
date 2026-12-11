@@ -98,6 +98,7 @@ authRouter.post(
 );
 
 authRouter.get("/me", requireAuth, asyncHandler(async (req, res) => {
+  res.set("Cache-Control", "no-store");
   res.json({ user: req.user.toSafeJSON() });
 }));
 
@@ -111,6 +112,8 @@ authRouter.post("/logout-all", requireAuth, asyncHandler(async (req, res) => {
 authRouter.get("/csrf", asyncHandler(async (req, res) => {
   const sessionId = getSessionIdFromRefresh(req);
   const token = generateCsrfToken(sessionId);
+  res.set("Cache-Control", "no-store, no-cache, must-revalidate, private");
+  res.set("Pragma", "no-cache");
   res.cookie("XSRF-TOKEN", token, cookieOptions({ httpOnly: false, maxAgeMs: 2 * 60 * 60 * 1000 }));
   res.json({ ok: true, csrfToken: token });
 }));

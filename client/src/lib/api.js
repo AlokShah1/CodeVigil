@@ -6,7 +6,7 @@ let refreshPromise = null;
 export function getCookie(name) {
   const value = `; ${document.cookie}`;
   const parts = value.split(`; ${name}=`);
-  if (parts.length === 2) return parts.pop().split(";").shift();
+  if (parts.length >= 2) return parts.pop().split(";").shift();
   return null;
 }
 
@@ -33,14 +33,17 @@ function apiUrl(path) {
 
 async function ensureCsrfToken(forceFetch = false) {
   if (!forceFetch) {
+    if (cachedCsrfToken) return cachedCsrfToken;
     const fromCookie = getCookie("XSRF-TOKEN");
     if (fromCookie) {
       cachedCsrfToken = fromCookie;
       return fromCookie;
     }
-    if (cachedCsrfToken) return cachedCsrfToken;
   }
-  const csrfRes = await fetch(apiUrl("/api/v1/auth/csrf"), { credentials: "include" });
+  const csrfRes = await fetch(apiUrl("/api/v1/auth/csrf"), {
+    credentials: "include",
+    cache: "no-store",
+  });
   const csrfData = await parseResponse(csrfRes);
   if (csrfData?.csrfToken) cachedCsrfToken = csrfData.csrfToken;
   else cachedCsrfToken = getCookie("XSRF-TOKEN");
@@ -171,6 +174,7 @@ export const api = {
   createScan: (formData) => apiFetch("/api/v1/scans", { method: "POST", body: formData, isForm: true }),
   cancelScan: (id) => apiFetch(`/api/v1/scans/${id}/cancel`, { method: "POST" }),
   deleteScan: (id) => apiFetch(`/api/v1/scans/${id}`, { method: "DELETE" }),
+  bulkUpdateFindings: (scanId, payload) => apiFetch(`/api/v1/scans/${scanId}/findings`, { method: "PATCH", body: payload }),
   updateFinding: (scanId, findingId, payload) => apiFetch(`/api/v1/scans/${scanId}/findings/${findingId}`, { method: "PATCH", body: payload }),
   exportJsonUrl: (id) => apiUrl(`/api/v1/reports/${id}/export.json`),
   exportPdfUrl: (id) => apiUrl(`/api/v1/reports/${id}/export.pdf`),

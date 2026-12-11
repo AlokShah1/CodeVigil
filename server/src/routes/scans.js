@@ -9,7 +9,7 @@ import { Finding } from "../models/Finding.js";
 import { asyncHandler, httpError } from "../middleware/errors.js";
 import { requireAuth } from "../middleware/auth.js";
 import { scanCreateLimiter, generalLimiter } from "../middleware/rateLimit.js";
-import { scanCreateSchema, findingUpdateSchema } from "../utils/validate.js";
+import { scanCreateSchema, findingUpdateSchema, bulkFindingUpdateSchema } from "../utils/validate.js";
 import { parseGithubRepoUrl } from "../scanner/github.js";
 import { env } from "../config.js";
 import { ensureDir, sha256File, removePath } from "../utils/files.js";
@@ -139,7 +139,7 @@ scansRouter.post(
       phase: "queued",
       progressNote: "Scan queued",
       staging,
-      idempotencyKey: parsed.idempotencyKey || null,
+      ...(parsed.idempotencyKey ? { idempotencyKey: parsed.idempotencyKey } : {}),
     });
 
     const queue = getScanQueue();
@@ -153,8 +153,15 @@ scansRouter.get("/", requireAuth, generalLimiter, asyncHandler(async (req, res) 
   const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 20));
   const page = Math.max(1, Number(req.query.page) || 1);
   const status = typeof req.query.status === "string" ? req.query.status : null;
+  const targetType = typeof req.query.targetType === "string" ? req.query.targetType : null;
+  const search = typeof req.query.q === "string" ? req.query.q.trim() : "";
   const q = { userId: req.user._id };
   if (status) q.status = status;
+  if (targetType) q.targetType = targetType;
+  if (search) {
+    const escaped = search.slice(0, 100).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    q.targetLabel = { $regex: escaped, $options: "i" };
+  }
   const [items, total] = await Promise.all([
     Scan.find(q).sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit),
     Scan.countDocuments(q),
@@ -164,19 +171,46 @@ scansRouter.get("/", requireAuth, generalLimiter, asyncHandler(async (req, res) 
 
 scansRouter.get("/summary", requireAuth, generalLimiter, asyncHandler(async (req, res) => {
   const userId = req.user._id;
-  const [totalScans, recent, latest] = await Promise.all([
+  const [totalScans, recent, latest, agg, findingStats] = await Promise.all([
     Scan.countDocuments({ userId }),
     Scan.find({ userId }).sort({ createdAt: -1 }).limit(5),
     Scan.findOne({ userId }).sort({ createdAt: -1 }),
-  ]);
-  const agg = await Scan.aggregate([
-    { $match: { userId: userId } },
-    { $group: { _id: null, critical: { $sum: "$counts.critical" }, high: { $sum: "$counts.high" }, medium: { $sum: "$counts.medium" }, low: { $sum: "$counts.low" }, info: { $sum: "$counts.info" }, totalFindings: { $sum: "$counts.total" } } },
+    Scan.aggregate([
+      { $match: { userId } },
+      { $group: { _id: null, critical: { $sum: "$counts.critical" }, high: { $sum: "$counts.high" }, medium: { $sum: "$counts.medium" }, low: { $sum: "$counts.low" }, info: { $sum: "$counts.info" }, totalFindings: { $sum: "$counts.total" } } },
+    ]),
+    Finding.aggregate([
+      { $match: { userId } },
+      {
+        $group: {
+          _id: { status: "$status", type: "$type", severity: "$severity" },
+          count: { $sum: 1 },
+        },
+      },
+    ]),
   ]);
   const totals = agg[0] || { critical: 0, high: 0, medium: 0, low: 0, info: 0, totalFindings: 0 };
+  const openTotals = { critical: 0, high: 0, medium: 0, low: 0, info: 0, total: 0 };
+  const byStatus = { open: 0, reviewed: 0, dismissed: 0 };
+  const byType = { secret: 0, dependency: 0, config: 0 };
+  for (const row of findingStats) {
+    const st = row._id?.status;
+    const tp = row._id?.type;
+    const sv = row._id?.severity;
+    const c = row.count || 0;
+    if (st && byStatus[st] != null) byStatus[st] += c;
+    if (tp && byType[tp] != null) byType[tp] += c;
+    if (st === "open") {
+      openTotals.total += c;
+      if (sv && openTotals[sv] != null) openTotals[sv] += c;
+    }
+  }
   res.json({
     totalScans,
     totals: { critical: totals.critical, high: totals.high, medium: totals.medium, low: totals.low, info: totals.info, totalFindings: totals.totalFindings },
+    openTotals,
+    byStatus,
+    byType,
     latestScan: latest ? publicScan(latest) : null,
     recentScans: recent.map(publicScan),
   });
@@ -227,6 +261,21 @@ scansRouter.get("/:id/findings", requireAuth, generalLimiter, asyncHandler(async
       createdAt: f.createdAt,
     })),
   });
+}));
+
+scansRouter.patch("/:id/findings", requireAuth, generalLimiter, asyncHandler(async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) throw httpError(404, "not_found", "Scan not found");
+  const scan = await Scan.findOne({ _id: req.params.id, userId: req.user._id });
+  if (!scan) throw httpError(404, "not_found", "Scan not found");
+  const data = bulkFindingUpdateSchema.parse(req.body);
+  const validIds = data.ids.filter((id) => mongoose.isValidObjectId(id));
+  if (!validIds.length) throw httpError(400, "invalid_id", "No valid finding IDs provided");
+  const dismissedReason = data.status === "dismissed" ? (data.dismissedReason || null) : null;
+  const result = await Finding.updateMany(
+    { _id: { $in: validIds }, scanId: scan._id, userId: req.user._id },
+    { $set: { status: data.status, dismissedReason } }
+  );
+  res.json({ updatedCount: result.modifiedCount ?? 0, status: data.status, dismissedReason });
 }));
 
 scansRouter.patch("/:id/findings/:findingId", requireAuth, generalLimiter, asyncHandler(async (req, res) => {

@@ -31,6 +31,12 @@ export const findingUpdateSchema = z.object({
   dismissedReason: z.string().trim().max(500).optional().nullable(),
 });
 
+export const bulkFindingUpdateSchema = z.object({
+  ids: z.array(z.string().trim().min(1)).min(1).max(200),
+  status: z.enum(["open", "reviewed", "dismissed"]),
+  dismissedReason: z.string().trim().max(500).optional().nullable(),
+});
+
 export function parseBody(schema, body) {
   return schema.parse(body);
 }

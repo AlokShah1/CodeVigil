@@ -85,7 +85,12 @@ export function ScanStatusPage() {
       <PageHeader
         title="Scan status"
         description="Track the real scan state. This page polls every 2.5 seconds while the scan is active."
-        actions={scan ? <Link to={`/scans/${scan.id}/results`}><Button variant="secondary">View results</Button></Link> : null}
+        actions={
+          <div className="flex flex-wrap gap-2">
+            <Link to="/history"><Button variant="ghost">Back to history</Button></Link>
+            {scan ? <Link to={`/scans/${scan.id}/results`}><Button variant="secondary">View results</Button></Link> : null}
+          </div>
+        }
       />
 
       {error ? <div className="mb-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800 dark:border-red-500/40 dark:bg-red-950/40 dark:text-red-200">{error}</div> : null}
@@ -136,6 +141,20 @@ export function ScanStatusPage() {
               {scan.errorMessage ? (
                 <div className="mt-6 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800 dark:border-red-500/40 dark:bg-red-950/40 dark:text-red-200" role="alert">
                   {scan.errorMessage}
+                </div>
+              ) : null}
+
+              {!active && (scan.status === "completed" || scan.status === "partial") ? (
+                <div className="mt-6 rounded-lg border border-gold/40 bg-surfaceRaised p-4 text-sm">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <p className="font-semibold text-ink">Scan finished — {scan.counts?.total ?? 0} finding(s)</p>
+                      <p className="text-xs text-muted mt-0.5">
+                        Risk score: {scan.riskScore ?? "—"}/100 · Critical: {scan.counts?.critical ?? 0} · High: {scan.counts?.high ?? 0} · Medium: {scan.counts?.medium ?? 0}
+                      </p>
+                    </div>
+                    <Link to={`/scans/${scan.id}/results`}><Button>Inspect findings</Button></Link>
+                  </div>
                 </div>
               ) : null}
 

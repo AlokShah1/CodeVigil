@@ -1,7 +1,14 @@
-import React from "react";
+import React, { useState } from "react";
+import { Eye, EyeOff } from "lucide-react";
 
 export function Panel({ children, className = "" }) {
-  return <section className={`rounded-xl border border-line bg-panel shadow-panel ${className}`}>{children}</section>;
+  return (
+    <section
+      className={`rounded-xl border border-line bg-panel/85 backdrop-blur-xl shadow-panel transition-all duration-300 focus-within:border-gold/60 focus-within:shadow-glow ${className}`}
+    >
+      {children}
+    </section>
+  );
 }
 
 export function PageHeader({ title, description, actions }) {
@@ -99,13 +106,16 @@ export function StatusBadge({ status }) {
 
 export function Button({ children, variant = "primary", className = "", ...props }) {
   const styles = {
-    primary: "bg-brand text-white hover:bg-brandHover border-transparent",
-    secondary: "bg-panel text-ink hover:bg-surfaceRaised border-line",
+    primary: "bg-brand text-white hover:bg-brandHover hover:shadow-glow border-transparent",
+    secondary: "bg-panel/90 text-ink hover:bg-surfaceRaised hover:border-gold/50 border-line",
     danger: "bg-red-600 text-white hover:bg-red-700 border-transparent",
     ghost: "bg-transparent text-ink hover:bg-surfaceRaised border-transparent",
   };
   return (
-    <button className={`inline-flex items-center justify-center gap-2 rounded-md border px-3 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-60 ${styles[variant]} ${className}`} {...props}>
+    <button
+      className={`inline-flex items-center justify-center gap-2 rounded-md border px-3 py-2 text-sm font-medium transition-all duration-200 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 ${styles[variant]} ${className}`}
+      {...props}
+    >
       {children}
     </button>
   );
@@ -116,10 +126,46 @@ export function TextInput({ label, error, hint, className = "", id, ...props }) 
   return (
     <label className={`block ${className}`}>
       {label ? <span className="mb-1 block text-sm font-medium text-ink">{label}</span> : null}
-      <input id={inputId} className={`w-full rounded-md border px-3 py-2 text-sm text-ink placeholder:text-muted ${error ? "border-red-300 dark:border-red-500/50" : "border-line"} bg-panel`} {...props} />
+      <input
+        id={inputId}
+        className={`w-full rounded-md border px-3 py-2 text-sm text-ink placeholder:text-muted transition-colors focus:border-gold focus:outline-none focus:ring-2 focus:ring-gold/20 ${error ? "border-red-300 dark:border-red-500/50" : "border-line"} bg-panel/90`}
+        {...props}
+      />
       {hint && !error ? <span className="mt-1 block text-xs text-muted">{hint}</span> : null}
       {error ? <span className="mt-1 block text-xs text-red-700 dark:text-red-400">{error}</span> : null}
     </label>
+  );
+}
+
+export function PasswordInput({ label, error, hint, className = "", id, ...props }) {
+  const [visible, setVisible] = useState(false);
+  const inputId = id || props.name;
+  return (
+    <div className={className}>
+      {label ? (
+        <label htmlFor={inputId} className="mb-1 block text-sm font-medium text-ink">
+          {label}
+        </label>
+      ) : null}
+      <div className="relative">
+        <input
+          id={inputId}
+          type={visible ? "text" : "password"}
+          className={`w-full rounded-md border py-2 pl-3 pr-10 text-sm text-ink placeholder:text-muted transition-colors focus:border-gold focus:outline-none focus:ring-2 focus:ring-gold/20 ${error ? "border-red-300 dark:border-red-500/50" : "border-line"} bg-panel/90`}
+          {...props}
+        />
+        <button
+          type="button"
+          onClick={() => setVisible((v) => !v)}
+          className="absolute inset-y-0 right-0 flex items-center px-3 text-muted hover:text-ink"
+          aria-label={visible ? "Hide password" : "Show password"}
+        >
+          {visible ? <EyeOff size={16} /> : <Eye size={16} />}
+        </button>
+      </div>
+      {hint && !error ? <span className="mt-1 block text-xs text-muted">{hint}</span> : null}
+      {error ? <span className="mt-1 block text-xs text-red-700 dark:text-red-400">{error}</span> : null}
+    </div>
   );
 }
 

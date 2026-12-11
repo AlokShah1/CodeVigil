@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, ShieldAlert, Clock, FileWarning } from "lucide-react";
+import { ArrowRight, ShieldAlert } from "lucide-react";
 import { api } from "../lib/api.js";
 import { PageHeader, Panel, StatCard, EmptyState, Badge, StatusBadge, Skeleton, Button } from "../components/ui.jsx";
-import { formatDate, scoreLabel } from "../lib/format.js";
+import { formatDate, isActiveStatus, scoreLabel } from "../lib/format.js";
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
 
 export function DashboardPage() {
@@ -21,6 +21,9 @@ export function DashboardPage() {
   }, []);
 
   const totals = data?.totals || { critical: 0, high: 0, medium: 0, low: 0, info: 0, totalFindings: 0 };
+  const openTotals = data?.openTotals || totals;
+  const byType = data?.byType || { secret: 0, dependency: 0, config: 0 };
+  const byStatus = data?.byStatus || { open: 0, reviewed: 0, dismissed: 0 };
   const chartData = [
     { name: "Critical", value: totals.critical, fill: "#b91c1c" },
     { name: "High", value: totals.high, fill: "#c2410c" },
@@ -29,12 +32,13 @@ export function DashboardPage() {
     { name: "Info", value: totals.info, fill: "#64748b" },
   ];
   const hasScans = (data?.totalScans || 0) > 0;
+  const latestActive = data?.latestScan ? isActiveStatus(data.latestScan.status) : false;
 
   return (
     <div>
       <PageHeader
         title="Dashboard"
-        description="Overview of your recent scans and reported findings. Results are based on configured checks and may be incomplete."
+        description="Overview of your recent scans, open findings, and category breakdown. Results are based on configured checks and may be incomplete."
         actions={<Link to="/scan"><Button><ArrowRight size={16} />New scan</Button></Link>}
       />
 
@@ -42,19 +46,26 @@ export function DashboardPage() {
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
         <StatCard label="Total scans" value={loading ? "—" : data?.totalScans ?? 0} detail="Scans owned by your account" />
-        <StatCard label="Critical findings" value={loading ? "—" : totals.critical} tone="critical" detail="Highest severity reported" />
-        <StatCard label="High findings" value={loading ? "—" : totals.high} tone="high" detail="Needs prompt review" />
-        <StatCard label="Medium findings" value={loading ? "—" : totals.medium} tone="medium" detail="Review and prioritize" />
-        <StatCard label="Low / Info" value={loading ? "—" : (totals.low + totals.info)} tone="low" detail="Lower urgency or informational" />
+        <StatCard label="Open critical" value={loading ? "—" : openTotals.critical} tone="critical" detail={`${totals.critical} total reported`} />
+        <StatCard label="Open high" value={loading ? "—" : openTotals.high} tone="high" detail={`${totals.high} total reported`} />
+        <StatCard label="Open medium" value={loading ? "—" : openTotals.medium} tone="medium" detail={`${totals.medium} total reported`} />
+        <StatCard label="Triaged findings" value={loading ? "—" : (byStatus.reviewed + byStatus.dismissed)} tone="low" detail={`${byStatus.open} open remaining`} />
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-3">
         <Panel className="p-5 lg:col-span-2">
-          <div className="mb-4 flex items-center justify-between gap-4">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
             <div>
-              <h2 className="text-base font-semibold text-ink">Severity breakdown</h2>
+              <h2 className="text-base font-semibold text-ink">Severity &amp; category breakdown</h2>
               <p className="text-sm text-muted">Aggregated from your scan findings (including heuristic/inconclusive results).</p>
             </div>
+            {hasScans ? (
+              <div className="flex flex-wrap gap-2 text-xs">
+                <Badge tone="red">Secrets: {byType.secret}</Badge>
+                <Badge tone="amber">Dependencies: {byType.dependency}</Badge>
+                <Badge tone="blue">Config: {byType.config}</Badge>
+              </div>
+            ) : null}
           </div>
           {loading ? <Skeleton className="h-64 w-full" /> : hasScans ? (
             <div className="h-64">
@@ -101,7 +112,12 @@ export function DashboardPage() {
                 </div>
                 <p className="text-sm text-muted">{scoreLabel(data.latestScan.riskScore)}. {data.latestScan.counts?.total ?? 0} finding(s) reported.</p>
                 <div className="pt-2">
-                  <Link to={`/scans/${data.latestScan.id}/results`} className="text-sm font-medium text-brand hover:underline">View results</Link>
+                  <Link
+                    to={latestActive ? `/scans/${data.latestScan.id}` : `/scans/${data.latestScan.id}/results`}
+                    className="text-sm font-medium text-brand hover:underline"
+                  >
+                    {latestActive ? "Track live status" : "View results"}
+                  </Link>
                 </div>
               </div>
             ) : (
@@ -127,7 +143,7 @@ export function DashboardPage() {
           </div>
           <Link to="/history" className="text-sm font-medium text-brand hover:underline">View history</Link>
         </div>
-        {loading ? <div className="space-y-3">{Array.from({length:3}).map((_,i)=><Skeleton key={i} className="h-12 w-full" />)}</div> : data?.recentScans?.length ? (
+        {loading ? <div className="space-y-3">{Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-12 w-full" />)}</div> : data?.recentScans?.length ? (
           <div className="overflow-x-auto">
             <table className="min-w-full text-left text-sm">
               <thead className="border-b border-line text-xs uppercase tracking-wide text-muted">
@@ -141,21 +157,26 @@ export function DashboardPage() {
                 </tr>
               </thead>
               <tbody>
-                {data.recentScans.map((s) => (
-                  <tr key={s.id} className="border-b border-line align-top">
-                    <td className="py-3 pr-4">
-                      <div className="font-medium text-ink break-words max-w-md">{s.targetLabel}</div>
-                      <div className="text-xs text-muted capitalize">{s.targetType}</div>
-                    </td>
-                    <td className="py-3 pr-4"><StatusBadge status={s.status} /></td>
-                    <td className="py-3 pr-4">{s.riskScore ?? "—"}</td>
-                    <td className="py-3 pr-4">{s.counts?.total ?? 0}</td>
-                    <td className="py-3 pr-4 text-muted">{formatDate(s.createdAt)}</td>
-                    <td className="py-3">
-                      <Link to={`/scans/${s.id}/results`} className="text-brand hover:underline font-medium">Open</Link>
-                    </td>
-                  </tr>
-                ))}
+                {data.recentScans.map((s) => {
+                  const active = isActiveStatus(s.status);
+                  return (
+                    <tr key={s.id} className="border-b border-line align-top">
+                      <td className="py-3 pr-4">
+                        <div className="font-medium text-ink break-words max-w-md">{s.targetLabel}</div>
+                        <div className="text-xs text-muted capitalize">{s.targetType}</div>
+                      </td>
+                      <td className="py-3 pr-4"><StatusBadge status={s.status} /></td>
+                      <td className="py-3 pr-4">{s.riskScore ?? "—"}</td>
+                      <td className="py-3 pr-4">{s.counts?.total ?? 0}</td>
+                      <td className="py-3 pr-4 text-muted">{formatDate(s.createdAt)}</td>
+                      <td className="py-3">
+                        <Link to={active ? `/scans/${s.id}` : `/scans/${s.id}/results`} className="text-brand hover:underline font-medium">
+                          {active ? "Status" : "Open"}
+                        </Link>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

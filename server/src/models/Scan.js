@@ -69,14 +69,17 @@ const scanSchema = new mongoose.Schema(
       workspaceDir: String,
     },
     options: { type: mongoose.Schema.Types.Mixed, default: {} },
-    idempotencyKey: { type: String, default: null },
+    idempotencyKey: { type: String },
     requestedAt: { type: Date, default: Date.now },
   },
   { timestamps: true }
 );
 
 scanSchema.index({ userId: 1, createdAt: -1 });
-scanSchema.index({ userId: 1, idempotencyKey: 1 }, { unique: true, sparse: true });
+scanSchema.index(
+  { userId: 1, idempotencyKey: 1 },
+  { unique: true, partialFilterExpression: { idempotencyKey: { $type: "string" } } }
+);
 
 export const Scan = mongoose.model("Scan", scanSchema);
 export { SCAN_STATUSES };

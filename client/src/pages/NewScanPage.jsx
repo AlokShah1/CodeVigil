@@ -1,8 +1,8 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Github, FileText, Archive, AlertTriangle } from "lucide-react";
+import { Github, FileText, Archive, AlertTriangle, Upload } from "lucide-react";
 import { api } from "../lib/api.js";
-import { PageHeader, Panel, Button, TextInput } from "../components/ui.jsx";
+import { PageHeader, Panel, Button, TextInput, Badge } from "../components/ui.jsx";
 
 const TYPES = [
   { id: "github", label: "Public GitHub repo", icon: Github, desc: "Scan a public repository by URL." },
@@ -10,13 +10,38 @@ const TYPES = [
   { id: "zip", label: "Project ZIP", icon: Archive, desc: "Scan a ZIP of supported project files." },
 ];
 
+function parseGithubPreview(urlStr) {
+  try {
+    const u = new URL(urlStr.trim());
+    if (u.protocol !== "https:" || u.hostname.toLowerCase() !== "github.com") return null;
+    const parts = u.pathname.replace(/^\/+/, "").replace(/\.git$/i, "").split("/").filter(Boolean);
+    if (parts.length < 2) return null;
+    return `${parts[0]}/${parts[1]}`;
+  } catch {
+    return null;
+  }
+}
+
 export function NewScanPage() {
   const navigate = useNavigate();
   const [targetType, setTargetType] = useState("github");
   const [repoUrl, setRepoUrl] = useState("");
   const [file, setFile] = useState(null);
+  const [dragActive, setDragActive] = useState(false);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+
+  const repoPreview = useMemo(() => (targetType === "github" ? parseGithubPreview(repoUrl) : null), [targetType, repoUrl]);
+
+  const onDropFile = (e) => {
+    e.preventDefault();
+    setDragActive(false);
+    const dropped = e.dataTransfer?.files?.[0];
+    if (dropped) {
+      setFile(dropped);
+      setError("");
+    }
+  };
 
   const onSubmit = async (e) => {
     e.preventDefault();
@@ -39,7 +64,6 @@ export function NewScanPage() {
       fd.append("targetType", targetType);
       if (targetType === "github") fd.append("repoUrl", repoUrl.trim());
       if (file) fd.append("file", file);
-      // idempotency key per submit attempt
       fd.append("idempotencyKey", crypto.randomUUID());
       const res = await api.createScan(fd);
       navigate(`/scans/${res.scan.id}`);
@@ -67,7 +91,7 @@ export function NewScanPage() {
                   const Icon = t.icon;
                   const active = targetType === t.id;
                   return (
-                    <label key={t.id} className={`cursor-pointer rounded-lg border p-4 ${active ? "border-brand bg-surfaceRaised" : "border-line bg-panel hover:bg-surfaceRaised"}`}>
+                    <label key={t.id} className={`cursor-pointer rounded-lg border p-4 transition-all ${active ? "border-brand bg-surfaceRaised shadow-glow" : "border-line bg-panel hover:bg-surfaceRaised"}`}>
                       <input type="radio" name="targetType" value={t.id} checked={active} onChange={() => { setTargetType(t.id); setError(""); setFile(null); }} className="sr-only" />
                       <div className="flex items-start gap-3">
                         <Icon size={18} className={active ? "text-brand" : "text-muted"} />
@@ -83,28 +107,47 @@ export function NewScanPage() {
             </fieldset>
 
             {targetType === "github" ? (
-              <TextInput
-                label="Public GitHub repository URL"
-                name="repoUrl"
-                type="url"
-                placeholder="https://github.com/owner/repository"
-                value={repoUrl}
-                onChange={(e) => setRepoUrl(e.target.value)}
-                hint="Only public repositories are supported. Private repos and personal access tokens are not accepted."
-                required
-              />
+              <div>
+                <TextInput
+                  label="Public GitHub repository URL"
+                  name="repoUrl"
+                  type="url"
+                  placeholder="https://github.com/owner/repository"
+                  value={repoUrl}
+                  onChange={(e) => setRepoUrl(e.target.value)}
+                  hint="Only public repositories are supported. Private repos and personal access tokens are not accepted."
+                  required
+                />
+                {repoPreview ? (
+                  <div className="mt-2 flex items-center gap-2 text-xs text-muted">
+                    <span>Detected repository:</span>
+                    <Badge tone="teal">{repoPreview}</Badge>
+                  </div>
+                ) : null}
+              </div>
             ) : (
               <div>
-                <label className="block">
-                  <span className="mb-1 block text-sm font-medium text-ink">{targetType === "env" ? ".env / text file" : "Project ZIP (.zip)"}</span>
+                <label
+                  onDragOver={(e) => { e.preventDefault(); setDragActive(true); }}
+                  onDragLeave={() => setDragActive(false)}
+                  onDrop={onDropFile}
+                  className={`flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed px-4 py-6 text-center transition-all ${
+                    dragActive ? "border-gold bg-surfaceRaised shadow-glow" : "border-line bg-panel/70 hover:border-gold/50 hover:bg-surfaceRaised/60"
+                  }`}
+                >
+                  <Upload size={22} className="mb-2 text-brand" />
+                  <span className="text-sm font-medium text-ink">
+                    {targetType === "env" ? "Drop your .env / text file here or click to browse" : "Drop your project .zip here or click to browse"}
+                  </span>
+                  <span className="mt-1 text-xs text-muted">Maximum upload size: 5 MB</span>
                   <input
                     type="file"
                     accept={targetType === "zip" ? ".zip,application/zip" : ".env,.txt,text/plain"}
                     onChange={(e) => setFile(e.target.files?.[0] || null)}
-                    className="block w-full rounded-md border border-line bg-panel px-3 py-2 text-sm file:mr-3 file:rounded file:border-0 file:bg-surfaceRaised file:px-3 file:py-1.5 file:text-sm file:font-medium"
+                    className="sr-only"
                   />
                 </label>
-                <p className="mt-1 text-xs text-muted">
+                <p className="mt-2 text-xs text-muted">
                   {targetType === "env"
                     ? "Only the selected file is scanned. Raw .env contents are not stored; findings are redacted."
                     : "ZIP entries are validated and extracted safely. Nested archives, symlinks, and unsafe paths are rejected."}

@@ -56,6 +56,7 @@ describe("email flows, google oauth, csrf json, and scan security", () => {
     const agent = request.agent(app);
     const csrfRes = await agent.get("/api/v1/auth/csrf");
     assert.equal(csrfRes.status, 200);
+    assert.match(csrfRes.headers["cache-control"] || "", /no-store/);
     assert.ok(csrfRes.body.csrfToken);
     assert.equal(csrfRes.body.csrfToken, getCookie(csrfRes, "XSRF-TOKEN"));
 
@@ -67,6 +68,15 @@ describe("email flows, google oauth, csrf json, and scan security", () => {
     assert.equal(reg.status, 201);
     assert.ok(reg.body.csrfToken);
     assert.equal(reg.body.user.emailVerified, false);
+
+    // Subsequent authenticated POST (email/request) using fresh /csrf token succeeds
+    const freshCsrf = await agent.get("/api/v1/auth/csrf");
+    const verifyReq = await agent
+      .post("/api/v1/auth/email/request")
+      .set("Origin", "http://localhost:5173")
+      .set("X-CSRF-Token", freshCsrf.body.csrfToken)
+      .send({ email: "cross@example.com" });
+    assert.equal(verifyReq.status, 200);
   });
 
   it("does not leak unknown email on password/forgot and resets password with case-insensitive email", async () => {
@@ -205,5 +215,73 @@ describe("email flows, google oauth, csrf json, and scan security", () => {
     const searchRes = await agent.get(`/api/v1/scans/${scan._id}/findings?q=${encodeURIComponent("(parens) [")}`);
     assert.equal(searchRes.status, 200);
     assert.equal(searchRes.body.findings.length, 1);
+  });
+
+  it("supports scan filtering, summary triage metrics, and bulk finding updates", async () => {
+    const agent = request.agent(app);
+    const csrf = (await agent.get("/api/v1/auth/csrf")).body.csrfToken;
+    const reg = await agent
+      .post("/api/v1/auth/register")
+      .set("Origin", "http://localhost:5173")
+      .set("X-CSRF-Token", csrf)
+      .send({ name: "Analyst", email: "analyst@example.com", password: "password123" });
+    const userId = reg.body.user.id;
+    const regCsrf = reg.body.csrfToken;
+
+    const scan1 = await Scan.create({
+      userId,
+      targetType: "github",
+      targetLabel: "https://github.com/acme/web-app",
+      status: "completed",
+      phase: "completed",
+      counts: { critical: 1, high: 1, medium: 0, low: 0, info: 0, total: 2 },
+    });
+    await Scan.create({
+      userId,
+      targetType: "env",
+      targetLabel: ".env.prod",
+      status: "completed",
+      phase: "completed",
+      counts: { critical: 0, high: 0, medium: 0, low: 0, info: 0, total: 0 },
+    });
+
+    const f1 = await Finding.create({
+      scanId: scan1._id,
+      userId,
+      type: "secret",
+      severity: "critical",
+      confidence: "high",
+      title: "AWS Key",
+      description: "Exposed key",
+    });
+    const f2 = await Finding.create({
+      scanId: scan1._id,
+      userId,
+      type: "dependency",
+      severity: "high",
+      confidence: "confirmed",
+      title: "Vuln package",
+      description: "Known CVE",
+    });
+
+    const filteredScans = await agent.get("/api/v1/scans?targetType=github&q=web-app");
+    assert.equal(filteredScans.status, 200);
+    assert.equal(filteredScans.body.scans.length, 1);
+    assert.equal(filteredScans.body.scans[0].id, scan1._id.toString());
+
+    const bulkRes = await agent
+      .patch(`/api/v1/scans/${scan1._id}/findings`)
+      .set("Origin", "http://localhost:5173")
+      .set("X-CSRF-Token", regCsrf)
+      .send({ ids: [f1._id.toString(), f2._id.toString()], status: "dismissed", dismissedReason: "Test fixture" });
+    assert.equal(bulkRes.status, 200);
+    assert.equal(bulkRes.body.updatedCount, 2);
+
+    const summaryRes = await agent.get("/api/v1/scans/summary");
+    assert.equal(summaryRes.status, 200);
+    assert.equal(summaryRes.body.byStatus.dismissed, 2);
+    assert.equal(summaryRes.body.openTotals.total, 0);
+    assert.equal(summaryRes.body.byType.secret, 1);
+    assert.equal(summaryRes.body.byType.dependency, 1);
   });
 });

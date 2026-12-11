@@ -28,11 +28,11 @@ export function HistoryPage() {
   return (
     <div>
       <PageHeader title="Scan history" description="Scans owned by your account. Open a scan to view details and findings." actions={<Link to="/scan"><Button>New scan</Button></Link>} />
-      {error ? <div className="mb-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">{error}</div> : null}
+      {error ? <div className="mb-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800 dark:border-red-500/40 dark:bg-red-950/40 dark:text-red-200">{error}</div> : null}
       <Panel className="p-5">
         <div className="mb-4 flex items-center gap-3">
           <label className="text-sm text-ink">Status</label>
-          <select className="rounded-md border border-line bg-panel px-3 py-2 text-sm" value={status} onChange={(e) => setStatus(e.target.value)}>
+          <select className="rounded-md border border-line bg-panel px-3 py-2 text-sm text-ink" value={status} onChange={(e) => setStatus(e.target.value)}>
             <option value="">All</option>
             <option value="queued">Queued</option>
             <option value="completed">Completed</option>

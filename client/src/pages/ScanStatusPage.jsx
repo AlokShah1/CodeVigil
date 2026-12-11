@@ -88,7 +88,7 @@ export function ScanStatusPage() {
         actions={scan ? <Link to={`/scans/${scan.id}/results`}><Button variant="secondary">View results</Button></Link> : null}
       />
 
-      {error ? <div className="mb-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">{error}</div> : null}
+      {error ? <div className="mb-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800 dark:border-red-500/40 dark:bg-red-950/40 dark:text-red-200">{error}</div> : null}
 
       <div className="grid gap-6 lg:grid-cols-3">
         <Panel className="p-5 lg:col-span-2">
@@ -114,10 +114,10 @@ export function ScanStatusPage() {
                   return (
                     <div key={p.key} className="flex items-start gap-3">
                       <div className={`mt-0.5 flex h-5 w-5 items-center justify-center rounded-full border text-[10px] font-semibold ${
-                        failedEnd ? "border-amber-400 bg-amber-50 text-amber-700" :
+                        failedEnd ? "border-amber-400 bg-amber-50 text-amber-700 dark:border-amber-500/50 dark:bg-amber-950/40 dark:text-amber-200" :
                         done ? "border-teal-600 bg-teal-600 text-white" :
-                        current ? "border-brand bg-teal-50 text-brand" :
-                        "border-line bg-panel text-slate-400"
+                        current ? "border-brand bg-surfaceRaised text-brand" :
+                        "border-line bg-panel text-muted"
                       }`}>
                         {done ? "✓" : idx + 1}
                       </div>
@@ -134,7 +134,7 @@ export function ScanStatusPage() {
               </div>
 
               {scan.errorMessage ? (
-                <div className="mt-6 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
+                <div className="mt-6 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800 dark:border-red-500/40 dark:bg-red-950/40 dark:text-red-200" role="alert">
                   {scan.errorMessage}
                 </div>
               ) : null}

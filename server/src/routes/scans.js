@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import mongoose from "mongoose";
 import { Router } from "express";
 import multer from "multer";
 import { Scan } from "../models/Scan.js";
@@ -182,12 +183,14 @@ scansRouter.get("/summary", requireAuth, generalLimiter, asyncHandler(async (req
 }));
 
 scansRouter.get("/:id", requireAuth, generalLimiter, asyncHandler(async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) throw httpError(404, "not_found", "Scan not found");
   const scan = await Scan.findOne({ _id: req.params.id, userId: req.user._id });
   if (!scan) throw httpError(404, "not_found", "Scan not found");
   res.json({ scan: publicScan(scan) });
 }));
 
 scansRouter.get("/:id/findings", requireAuth, generalLimiter, asyncHandler(async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) throw httpError(404, "not_found", "Scan not found");
   const scan = await Scan.findOne({ _id: req.params.id, userId: req.user._id });
   if (!scan) throw httpError(404, "not_found", "Scan not found");
   const { severity, type, confidence, status, q } = req.query;
@@ -197,11 +200,11 @@ scansRouter.get("/:id/findings", requireAuth, generalLimiter, asyncHandler(async
   if (confidence) filter.confidence = confidence;
   if (status) filter.status = status;
   if (q && typeof q === "string") {
-    const safe = q.slice(0, 100);
+    const escaped = q.slice(0, 100).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     filter.$or = [
-      { title: { $regex: safe, $options: "i" } },
-      { filePath: { $regex: safe, $options: "i" } },
-      { detector: { $regex: safe, $options: "i" } },
+      { title: { $regex: escaped, $options: "i" } },
+      { filePath: { $regex: escaped, $options: "i" } },
+      { detector: { $regex: escaped, $options: "i" } },
     ];
   }
   const findings = await Finding.find(filter).sort({ severity: 1, createdAt: 1 }).limit(1000);
@@ -227,6 +230,8 @@ scansRouter.get("/:id/findings", requireAuth, generalLimiter, asyncHandler(async
 }));
 
 scansRouter.patch("/:id/findings/:findingId", requireAuth, generalLimiter, asyncHandler(async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) throw httpError(404, "not_found", "Scan not found");
+  if (!mongoose.isValidObjectId(req.params.findingId)) throw httpError(404, "not_found", "Finding not found");
   const scan = await Scan.findOne({ _id: req.params.id, userId: req.user._id });
   if (!scan) throw httpError(404, "not_found", "Scan not found");
   const data = findingUpdateSchema.parse(req.body);
@@ -239,6 +244,7 @@ scansRouter.patch("/:id/findings/:findingId", requireAuth, generalLimiter, async
 }));
 
 scansRouter.post("/:id/cancel", requireAuth, generalLimiter, asyncHandler(async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) throw httpError(404, "not_found", "Scan not found");
   const scan = await Scan.findOne({ _id: req.params.id, userId: req.user._id });
   if (!scan) throw httpError(404, "not_found", "Scan not found");
   if (["completed", "partial", "failed", "cancelled"].includes(scan.status)) {
@@ -252,6 +258,7 @@ scansRouter.post("/:id/cancel", requireAuth, generalLimiter, asyncHandler(async 
 }));
 
 scansRouter.delete("/:id", requireAuth, generalLimiter, asyncHandler(async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) throw httpError(404, "not_found", "Scan not found");
   const scan = await Scan.findOne({ _id: req.params.id, userId: req.user._id });
   if (!scan) throw httpError(404, "not_found", "Scan not found");
   if (!["completed", "partial", "failed", "cancelled"].includes(scan.status)) {

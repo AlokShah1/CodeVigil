@@ -106,7 +106,7 @@ export function ScanResultsPage() {
         }
       />
 
-      {error ? <div className="mb-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">{error}</div> : null}
+      {error ? <div className="mb-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800 dark:border-red-500/40 dark:bg-red-950/40 dark:text-red-200">{error}</div> : null}
 
       {scan ? (
         <>
@@ -161,7 +161,7 @@ export function ScanResultsPage() {
               </dl>
               {coverage.notes?.length ? (
                 <div className="mt-3 space-y-1">
-                  {coverage.notes.slice(0, 4).map((n, i) => <p key={i} className="text-xs text-amber-800 bg-amber-50 border border-amber-100 rounded px-2 py-1">{n}</p>)}
+                  {coverage.notes.slice(0, 4).map((n, i) => <p key={i} className="text-xs text-amber-800 bg-amber-50 border border-amber-100 rounded px-2 py-1 dark:text-amber-200 dark:bg-amber-950/40 dark:border-amber-500/40">{n}</p>)}
                 </div>
               ) : <p className="mt-3 text-xs text-muted">No coverage warnings reported.</p>}
             </Panel>
@@ -174,22 +174,22 @@ export function ScanResultsPage() {
                 <p className="text-sm text-muted">Filter by severity, type, confidence, or status. Click a row to view details.</p>
               </div>
               <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
-                <input aria-label="Search findings" className="rounded-md border border-line px-3 py-2 text-sm" placeholder="Search title/path/detector" value={filters.q} onChange={(e) => set({ q: e.target.value })} />
-                <select aria-label="Severity filter" className="rounded-md border border-line px-3 py-2 text-sm bg-panel" value={filters.severity} onChange={(e) => set({ severity: e.target.value })}>
+                <input aria-label="Search findings" className="rounded-md border border-line bg-panel px-3 py-2 text-sm text-ink placeholder:text-muted" placeholder="Search title/path/detector" value={filters.q} onChange={(e) => set({ q: e.target.value })} />
+                <select aria-label="Severity filter" className="rounded-md border border-line bg-panel px-3 py-2 text-sm text-ink" value={filters.severity} onChange={(e) => set({ severity: e.target.value })}>
                   <option value="">All severities</option>
                   {['critical','high','medium','low','info'].map(s => <option key={s} value={s}>{s}</option>)}
                 </select>
-                <select aria-label="Type filter" className="rounded-md border border-line px-3 py-2 text-sm bg-panel" value={filters.type} onChange={(e) => set({ type: e.target.value })}>
+                <select aria-label="Type filter" className="rounded-md border border-line bg-panel px-3 py-2 text-sm text-ink" value={filters.type} onChange={(e) => set({ type: e.target.value })}>
                   <option value="">All types</option>
                   <option value="secret">Secret</option>
                   <option value="dependency">Dependency</option>
                   <option value="config">Configuration</option>
                 </select>
-                <select aria-label="Confidence filter" className="rounded-md border border-line px-3 py-2 text-sm bg-panel" value={filters.confidence} onChange={(e) => set({ confidence: e.target.value })}>
+                <select aria-label="Confidence filter" className="rounded-md border border-line bg-panel px-3 py-2 text-sm text-ink" value={filters.confidence} onChange={(e) => set({ confidence: e.target.value })}>
                   <option value="">All confidence</option>
                   {['confirmed','high','medium','low','heuristic','inconclusive'].map(s => <option key={s} value={s}>{s}</option>)}
                 </select>
-                <select aria-label="Status filter" className="rounded-md border border-line px-3 py-2 text-sm bg-panel" value={filters.status} onChange={(e) => set({ status: e.target.value })}>
+                <select aria-label="Status filter" className="rounded-md border border-line bg-panel px-3 py-2 text-sm text-ink" value={filters.status} onChange={(e) => set({ status: e.target.value })}>
                   <option value="">All statuses</option>
                   <option value="open">Open</option>
                   <option value="reviewed">Reviewed</option>
@@ -285,7 +285,7 @@ export function ScanResultsPage() {
               {activeFinding.evidence?.redactedExcerpt ? (
                 <div>
                   <h3 className="font-medium text-ink">Redacted excerpt</h3>
-                  <pre className="mt-2 overflow-x-auto rounded-md border border-line bg-surfaceRaised p-3 text-xs text-slate-800"><code>{activeFinding.evidence.redactedExcerpt}</code></pre>
+                  <pre className="mt-2 overflow-x-auto rounded-md border border-line bg-surfaceRaised p-3 text-xs text-ink"><code>{activeFinding.evidence.redactedExcerpt}</code></pre>
                   <p className="mt-1 text-xs text-muted">Secrets are redacted before storage and display.</p>
                 </div>
               ) : null}
@@ -319,7 +319,7 @@ export function ScanResultsPage() {
                   </ul>
                 </div>
               ) : null}
-              <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+              <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-500/40 dark:bg-amber-950/40 dark:text-amber-200">
                 Confidence matters: heuristic and inconclusive findings may be false positives or incomplete signals. Verify before taking action.
               </div>
               <div className="flex flex-wrap gap-2 border-t border-line pt-4">

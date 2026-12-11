@@ -100,7 +100,7 @@ button { font: inherit; }
   background: radial-gradient(circle at 35% 35%, var(--gold-accent), transparent 65%);
   opacity: 0.16;
   animation: orb-spin-a 70s linear infinite;
-  transform: translate(calc(var(--bg3d-x, 0) * 12px), calc(var(--bg3d-y, 0) * 12px));
+  translate: calc(var(--bg3d-x, 0) * 18px) calc(var(--bg3d-y, 0) * 18px);
 }
 .orb-3d.orb-b {
   width: 34vmax;
@@ -110,7 +110,7 @@ button { font: inherit; }
   background: radial-gradient(circle at 35% 35%, var(--brand-primary), transparent 65%);
   opacity: 0.14;
   animation: orb-spin-b 90s linear infinite;
-  transform: translate(calc(var(--bg3d-x, 0) * -10px), calc(var(--bg3d-y, 0) * -10px));
+  translate: calc(var(--bg3d-x, 0) * -14px) calc(var(--bg3d-y, 0) * -14px);
 }
 .orb-3d.orb-c {
   width: 22vmax;
@@ -120,7 +120,7 @@ button { font: inherit; }
   background: radial-gradient(circle at 35% 35%, var(--gold-accent), transparent 65%);
   opacity: 0.12;
   animation: orb-spin-c 55s linear infinite reverse;
-  transform: translate(calc(var(--bg3d-x, 0) * 8px), calc(var(--bg3d-y, 0) * -8px));
+  translate: calc(var(--bg3d-x, 0) * 12px) calc(var(--bg3d-y, 0) * -12px);
 }
 @keyframes orb-spin-a { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 @keyframes orb-spin-b { from { transform: rotate(0deg); } to { transform: rotate(-360deg); } }

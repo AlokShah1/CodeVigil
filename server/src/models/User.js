@@ -23,6 +23,8 @@ userSchema.methods.toSafeJSON = function () {
     id: this._id.toString(),
     email: this.email,
     name: this.name,
+    emailVerified: !!this.emailVerified,
+    hasGoogle: !!this.googleId,
     settings: this.settings,
     createdAt: this.createdAt,
   };

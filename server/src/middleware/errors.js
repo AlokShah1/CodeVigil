@@ -21,6 +21,9 @@ export function errorHandler(err, _req, res, _next) {
   if (err?.code === "LIMIT_FILE_SIZE") {
     return res.status(413).json({ error: { code: "file_too_large", message: "Uploaded file is too large" } });
   }
+  if (err?.name === "CastError") {
+    return res.status(400).json({ error: { code: "invalid_id", message: "Invalid resource identifier" } });
+  }
   const status = err.statusCode || err.status || 500;
   const code = err.code || (status >= 500 ? "internal_error" : "bad_request");
   const message = status >= 500 ? "Internal server error" : err.message || "Request failed";

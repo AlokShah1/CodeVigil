@@ -1,4 +1,5 @@
 import { Router } from "express";
+import mongoose from "mongoose";
 import PDFDocument from "pdfkit";
 import { Scan } from "../models/Scan.js";
 import { Finding } from "../models/Finding.js";
@@ -31,6 +32,7 @@ reportsRouter.get(
   requireAuth,
   exportLimiter,
   asyncHandler(async (req, res) => {
+    if (!mongoose.isValidObjectId(req.params.id)) throw httpError(404, "not_found", "Scan not found");
     const scan = await Scan.findOne({ _id: req.params.id, userId: req.user._id });
     if (!scan) throw httpError(404, "not_found", "Scan not found");
     const findings = await Finding.find({ scanId: scan._id, userId: req.user._id }).sort({ severity: 1, createdAt: 1 });
@@ -62,6 +64,7 @@ reportsRouter.get(
   requireAuth,
   exportLimiter,
   asyncHandler(async (req, res) => {
+    if (!mongoose.isValidObjectId(req.params.id)) throw httpError(404, "not_found", "Scan not found");
     const scan = await Scan.findOne({ _id: req.params.id, userId: req.user._id });
     if (!scan) throw httpError(404, "not_found", "Scan not found");
     const findings = await Finding.find({ scanId: scan._id, userId: req.user._id }).sort({ severity: 1, createdAt: 1 });

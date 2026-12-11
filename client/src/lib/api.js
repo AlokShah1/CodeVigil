@@ -1,4 +1,7 @@
-export const API_BASE = import.meta.env.VITE_API_BASE_URL || "";
+export const API_BASE = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/+$/, "");
+
+let cachedCsrfToken = null;
+let refreshPromise = null;
 
 export function getCookie(name) {
   const value = `; ${document.cookie}`;
@@ -24,7 +27,58 @@ async function parseResponse(res) {
   return data;
 }
 
-export async function apiFetch(path, options = {}) {
+function apiUrl(path) {
+  return API_BASE ? `${API_BASE}${path}` : path;
+}
+
+async function ensureCsrfToken(forceFetch = false) {
+  if (!forceFetch) {
+    const fromCookie = getCookie("XSRF-TOKEN");
+    if (fromCookie) {
+      cachedCsrfToken = fromCookie;
+      return fromCookie;
+    }
+    if (cachedCsrfToken) return cachedCsrfToken;
+  }
+  const csrfRes = await fetch(apiUrl("/api/v1/auth/csrf"), { credentials: "include" });
+  const csrfData = await parseResponse(csrfRes);
+  if (csrfData?.csrfToken) cachedCsrfToken = csrfData.csrfToken;
+  else cachedCsrfToken = getCookie("XSRF-TOKEN");
+  return cachedCsrfToken;
+}
+
+async function attemptSessionRefresh() {
+  if (!refreshPromise) {
+    refreshPromise = (async () => {
+      const csrf = await ensureCsrfToken();
+      const headers = { Accept: "application/json" };
+      if (csrf) headers["X-CSRF-Token"] = csrf;
+      const res = await fetch(apiUrl("/api/v1/auth/refresh"), {
+        method: "POST",
+        credentials: "include",
+        headers,
+      });
+      if (!res.ok) return false;
+      const data = await parseResponse(res);
+      if (data?.csrfToken) cachedCsrfToken = data.csrfToken;
+      return true;
+    })().finally(() => {
+      refreshPromise = null;
+    });
+  }
+  return refreshPromise;
+}
+
+const SKIP_REFRESH_PATHS = new Set([
+  "/api/v1/auth/login",
+  "/api/v1/auth/register",
+  "/api/v1/auth/refresh",
+  "/api/v1/auth/logout",
+  "/api/v1/auth/logout-all",
+  "/api/v1/auth/csrf",
+]);
+
+export async function apiFetch(path, options = {}, _retried = false) {
   const {
     method = "GET",
     body,
@@ -33,6 +87,7 @@ export async function apiFetch(path, options = {}) {
     ...rest
   } = options;
 
+  const upperMethod = method.toUpperCase();
   const finalHeaders = { ...headers };
   if (!isForm) {
     finalHeaders["Accept"] = "application/json";
@@ -40,18 +95,13 @@ export async function apiFetch(path, options = {}) {
   if (body && !isForm) {
     finalHeaders["Content-Type"] = "application/json";
   }
-  // CSRF for state-changing
-  if (!["GET", "HEAD", "OPTIONS"].includes(method.toUpperCase())) {
-    // ensure we have a token; bootstrap if missing
-    let csrf = getCookie("XSRF-TOKEN");
-    if (!csrf) {
-      await fetch("/api/v1/auth/csrf", { credentials: "include" });
-      csrf = getCookie("XSRF-TOKEN");
-    }
+  // CSRF for state-changing requests (supports both same-origin cookie and cross-origin header caching)
+  if (!["GET", "HEAD", "OPTIONS"].includes(upperMethod)) {
+    const csrf = await ensureCsrfToken();
     if (csrf) finalHeaders["X-CSRF-Token"] = csrf;
   }
 
-  const res = await fetch(path, {
+  const res = await fetch(apiUrl(path), {
     method,
     credentials: "include",
     headers: finalHeaders,
@@ -59,11 +109,30 @@ export async function apiFetch(path, options = {}) {
     ...rest,
   });
 
-  if (res.status === 204) return null;
+  if (res.status === 401 && !_retried && !SKIP_REFRESH_PATHS.has(path)) {
+    const refreshed = await attemptSessionRefresh().catch(() => false);
+    if (refreshed) {
+      return apiFetch(path, options, true);
+    }
+  }
+
+  if (res.status === 204) {
+    if (path === "/api/v1/auth/logout" || path === "/api/v1/auth/logout-all") {
+      cachedCsrfToken = null;
+    }
+    return null;
+  }
+
   const data = await parseResponse(res);
+  if (data?.csrfToken) cachedCsrfToken = data.csrfToken;
 
   if (!res.ok) {
     const err = data?.error || {};
+    // If CSRF cookie rotated/expired, refresh token once and retry state-changing call
+    if (res.status === 403 && (err.code === "csrf_missing" || err.code === "csrf_invalid") && !_retried) {
+      await ensureCsrfToken(true);
+      return apiFetch(path, options, true);
+    }
     throw new ApiError(err.message || "Request failed", res.status, err.code, err.details);
   }
   return data;
@@ -74,6 +143,9 @@ export const api = {
   me: () => apiFetch("/api/v1/auth/me"),
   login: (payload) => apiFetch("/api/v1/auth/login", { method: "POST", body: payload }),
   requestPasswordReset: (payload) => apiFetch("/api/v1/auth/password/forgot", { method: "POST", body: payload }),
+  resetPassword: (payload) => apiFetch("/api/v1/auth/password/reset", { method: "POST", body: payload }),
+  requestEmailVerification: (payload) => apiFetch("/api/v1/auth/email/request", { method: "POST", body: payload }),
+  verifyEmailVerification: (payload) => apiFetch("/api/v1/auth/email/verify", { method: "POST", body: payload }),
   register: (payload) => apiFetch("/api/v1/auth/register", { method: "POST", body: payload }),
   logout: () => apiFetch("/api/v1/auth/logout", { method: "POST" }),
   logoutAll: () => apiFetch("/api/v1/auth/logout-all", { method: "POST" }),
@@ -100,6 +172,6 @@ export const api = {
   cancelScan: (id) => apiFetch(`/api/v1/scans/${id}/cancel`, { method: "POST" }),
   deleteScan: (id) => apiFetch(`/api/v1/scans/${id}`, { method: "DELETE" }),
   updateFinding: (scanId, findingId, payload) => apiFetch(`/api/v1/scans/${scanId}/findings/${findingId}`, { method: "PATCH", body: payload }),
-  exportJsonUrl: (id) => `/api/v1/reports/${id}/export.json`,
-  exportPdfUrl: (id) => `/api/v1/reports/${id}/export.pdf`,
+  exportJsonUrl: (id) => apiUrl(`/api/v1/reports/${id}/export.json`),
+  exportPdfUrl: (id) => apiUrl(`/api/v1/reports/${id}/export.pdf`),
 };

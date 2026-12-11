@@ -88,7 +88,7 @@ services:
     tmpfs:
       - /tmp
     volumes:
-      - staging:/app/staging:ro
+      - staging:/app/staging
       - worker_tmp:/app/tmp
     security_opt:
       - no-new-privileges:true

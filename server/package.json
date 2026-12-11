@@ -10,7 +10,7 @@
     "dev": "node --watch src/index.js",
     "start": "node src/index.js",
     "worker": "node src/worker.js",
-    "test": "node --import ./tests/setup.js --test --test-timeout=60000 tests/auth.test.js tests/config.test.js tests/deps.test.js tests/secrets.test.js tests/zip.test.js"
+    "test": "node --import ./tests/setup.js --test --test-timeout=60000 tests/auth.test.js tests/authEmailAndGoogle.test.js tests/config.test.js tests/deps.test.js tests/secrets.test.js tests/zip.test.js"
   },
   "dependencies": {
     "bcryptjs": "2.4.3",

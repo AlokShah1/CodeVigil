@@ -10,7 +10,7 @@ import {
   signAccessToken,
 } from "../services/authService.js";
 import { generateCsrfToken, getSessionIdFromRefresh } from "../utils/csrf.js";
-import { setAuthCookies, clearAuthCookies, REFRESH_COOKIE } from "../utils/cookies.js";
+import { setAuthCookies, clearAuthCookies, cookieOptions, REFRESH_COOKIE } from "../utils/cookies.js";
 import { asyncHandler, httpError } from "../middleware/errors.js";
 import { authLimiter } from "../middleware/rateLimit.js";
 import { requireAuth } from "../middleware/auth.js";
@@ -38,7 +38,7 @@ authRouter.post(
     const accessToken = signAccessToken(user);
     const csrfToken = generateCsrfToken(session._id.toString());
     setAuthCookies(res, { accessToken, refreshToken, csrfToken });
-    res.status(201).json({ user: user.toSafeJSON() });
+    res.status(201).json({ user: user.toSafeJSON(), csrfToken });
   })
 );
 
@@ -60,7 +60,7 @@ authRouter.post(
     const accessToken = signAccessToken(user);
     const csrfToken = generateCsrfToken(session._id.toString());
     setAuthCookies(res, { accessToken, refreshToken, csrfToken });
-    res.json({ user: user.toSafeJSON() });
+    res.json({ user: user.toSafeJSON(), csrfToken });
   })
 );
 
@@ -82,7 +82,7 @@ authRouter.post(
     const accessToken = signAccessToken(user);
     const csrfToken = generateCsrfToken(result.session._id.toString());
     setAuthCookies(res, { accessToken, refreshToken: result.refreshToken, csrfToken });
-    res.json({ user: user.toSafeJSON() });
+    res.json({ user: user.toSafeJSON(), csrfToken });
   })
 );
 
@@ -92,14 +92,7 @@ authRouter.post(
     const token = req.cookies?.[REFRESH_COOKIE];
     if (token) await revokeSessionByRefreshToken(token);
     clearAuthCookies(res);
-    res.cookie("XSRF-TOKEN", generateCsrfToken("anon"), {
-      httpOnly: false,
-      secure: (process.env.COOKIE_SECURE === "true") || process.env.NODE_ENV === "production",
-      sameSite: process.env.COOKIE_SAMESITE || "lax",
-      path: "/",
-      ...(process.env.COOKIE_DOMAIN ? { domain: process.env.COOKIE_DOMAIN } : {}),
-      maxAge: 2 * 60 * 60 * 1000,
-    });
+    res.cookie("XSRF-TOKEN", generateCsrfToken("anon"), cookieOptions({ httpOnly: false, maxAgeMs: 2 * 60 * 60 * 1000 }));
     res.status(204).end();
   })
 );
@@ -111,19 +104,13 @@ authRouter.get("/me", requireAuth, asyncHandler(async (req, res) => {
 authRouter.post("/logout-all", requireAuth, asyncHandler(async (req, res) => {
   await revokeAllUserSessions(req.user._id);
   clearAuthCookies(res);
+  res.cookie("XSRF-TOKEN", generateCsrfToken("anon"), cookieOptions({ httpOnly: false, maxAgeMs: 2 * 60 * 60 * 1000 }));
   res.status(204).end();
 }));
 
 authRouter.get("/csrf", asyncHandler(async (req, res) => {
   const sessionId = getSessionIdFromRefresh(req);
   const token = generateCsrfToken(sessionId);
-  res.cookie("XSRF-TOKEN", token, {
-    httpOnly: false,
-    secure: (process.env.COOKIE_SECURE === "true") || process.env.NODE_ENV === "production",
-    sameSite: process.env.COOKIE_SAMESITE || "lax",
-    path: "/",
-    ...(process.env.COOKIE_DOMAIN ? { domain: process.env.COOKIE_DOMAIN } : {}),
-    maxAge: 2 * 60 * 60 * 1000,
-  });
-  res.json({ ok: true });
+  res.cookie("XSRF-TOKEN", token, cookieOptions({ httpOnly: false, maxAgeMs: 2 * 60 * 60 * 1000 }));
+  res.json({ ok: true, csrfToken: token });
 }));

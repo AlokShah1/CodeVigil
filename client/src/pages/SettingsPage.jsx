@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { api } from "../lib/api.js";
 import { useAuth } from "../lib/auth.jsx";
-import { PageHeader, Panel, Button, TextInput } from "../components/ui.jsx";
+import { PageHeader, Panel, Button, TextInput, Badge } from "../components/ui.jsx";
 
 export function SettingsPage() {
   const { user, refreshUser, logout } = useAuth();
@@ -11,6 +11,9 @@ export function SettingsPage() {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [verifyCode, setVerifyCode] = useState("");
+  const [verifySent, setVerifySent] = useState(false);
+  const [verifyBusy, setVerifyBusy] = useState(false);
 
   useEffect(() => {
     let mounted = true;
@@ -32,6 +35,31 @@ export function SettingsPage() {
     finally { setSaving(false); }
   };
 
+  const sendVerification = async () => {
+    if (!user?.email) return;
+    setVerifyBusy(true); setError(""); setMessage("");
+    try {
+      await api.requestEmailVerification({ email: user.email });
+      setVerifySent(true);
+      setMessage("Verification code sent to your email.");
+    } catch (e) { setError(e.message); }
+    finally { setVerifyBusy(false); }
+  };
+
+  const confirmVerification = async (e) => {
+    e.preventDefault();
+    if (!user?.email || !verifyCode) return;
+    setVerifyBusy(true); setError(""); setMessage("");
+    try {
+      await api.verifyEmailVerification({ email: user.email, code: verifyCode.trim() });
+      await refreshUser();
+      setVerifyCode("");
+      setVerifySent(false);
+      setMessage("Email verified.");
+    } catch (e) { setError(e.message); }
+    finally { setVerifyBusy(false); }
+  };
+
   const deleteScans = async () => {
     if (!window.confirm("Delete all your scans and findings? This cannot be undone.")) return;
     setError(""); setMessage("");
@@ -49,8 +77,8 @@ export function SettingsPage() {
   return (
     <div>
       <PageHeader title="Settings" description="Manage your profile, session, and data controls." />
-      {error ? <div className="mb-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">{error}</div> : null}
-      {message ? <div className="mb-4 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{message}</div> : null}
+      {error ? <div className="mb-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800 dark:border-red-500/40 dark:bg-red-950/40 dark:text-red-200">{error}</div> : null}
+      {message ? <div className="mb-4 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800 dark:border-emerald-500/40 dark:bg-emerald-950/40 dark:text-emerald-200">{message}</div> : null}
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Panel className="p-5">
@@ -58,10 +86,35 @@ export function SettingsPage() {
           <p className="mt-1 text-sm text-muted">Basic account information.</p>
           <form onSubmit={save} className="mt-4 space-y-4">
             <TextInput label="Name" value={name} onChange={(e) => setName(e.target.value)} required />
-            <TextInput label="Email" value={user?.email || ""} disabled readOnly />
+            <div>
+              <div className="mb-1 flex items-center justify-between gap-2">
+                <span className="text-sm font-medium text-ink">Email</span>
+                <Badge tone={user?.emailVerified ? "green" : "amber"}>
+                  {user?.emailVerified ? "Verified" : "Unverified"}
+                </Badge>
+              </div>
+              <TextInput value={user?.email || ""} disabled readOnly />
+            </div>
             <TextInput label="Scan retention (days)" type="number" min={1} max={365} value={scanRetentionDays} onChange={(e) => setScanRetentionDays(e.target.value)} hint="Used as your preferred retention setting. Actual cleanup depends on deployment job configuration." />
             <Button type="submit" disabled={saving || loading}>{saving ? "Saving..." : "Save settings"}</Button>
           </form>
+
+          {!user?.emailVerified && user?.email ? (
+            <div className="mt-6 border-t border-line pt-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-sm font-medium text-ink">Verify your email</p>
+                <Button type="button" variant="secondary" disabled={verifyBusy} onClick={sendVerification}>
+                  {verifyBusy ? "Sending..." : (verifySent ? "Resend code" : "Send verification code")}
+                </Button>
+              </div>
+              {verifySent ? (
+                <form onSubmit={confirmVerification} className="mt-3 flex flex-wrap items-end gap-2">
+                  <TextInput label="6-digit code" value={verifyCode} onChange={(e) => setVerifyCode(e.target.value)} pattern="\d{6}" maxLength={6} required className="flex-1 min-w-[160px]" />
+                  <Button type="submit" disabled={verifyBusy}>Verify</Button>
+                </form>
+              ) : null}
+            </div>
+          ) : null}
         </Panel>
 
         <Panel className="p-5">

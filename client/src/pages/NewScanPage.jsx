@@ -113,7 +113,7 @@ export function NewScanPage() {
               </div>
             )}
 
-            {error ? <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">{error}</div> : null}
+            {error ? <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800 dark:border-red-500/40 dark:bg-red-950/40 dark:text-red-200" role="alert">{error}</div> : null}
 
             <div className="flex items-center gap-3">
               <Button type="submit" disabled={submitting}>{submitting ? "Starting scan..." : "Start scan"}</Button>
@@ -142,10 +142,10 @@ export function NewScanPage() {
                 <li>Uploads are processed in isolated staging and cleaned up after scan.</li>
               </ul>
             </div>
-            <div className="rounded-md border border-amber-200 bg-amber-50 p-3">
+            <div className="rounded-md border border-amber-200 bg-amber-50 p-3 dark:border-amber-500/40 dark:bg-amber-950/40">
               <div className="flex items-start gap-2">
-                <AlertTriangle size={16} className="mt-0.5 text-amber-700" />
-                <p className="text-xs text-amber-900">A clean scan is not proof of security. Findings can include false positives, and some issues may be missed.</p>
+                <AlertTriangle size={16} className="mt-0.5 text-amber-700 dark:text-amber-300" />
+                <p className="text-xs text-amber-900 dark:text-amber-200">A clean scan is not proof of security. Findings can include false positives, and some issues may be missed.</p>
               </div>
             </div>
           </div>

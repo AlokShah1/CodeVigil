@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import jwt from "jsonwebtoken";
 import { env } from "../config.js";
 
 // Signed, session-bound double-submit CSRF token.
@@ -39,12 +40,12 @@ export function verifyCsrfToken(token, sessionId = "anon", maxAgeMs = 2 * 60 * 6
 }
 
 export function getSessionIdFromRefresh(req) {
-  // bind to refresh token sid when present; else anon (login/register still protected by origin+same-site+signed token)
+  // bind to verified refresh token sid when present; else anon
   const rt = req.cookies?.refresh_token;
   if (!rt) return "anon";
   try {
-    const payload = JSON.parse(Buffer.from(rt.split(".")[1] || "", "base64url").toString("utf8"));
-    return typeof payload.sid === "string" ? payload.sid : "anon";
+    const payload = jwt.verify(rt, env.JWT_REFRESH_SECRET);
+    return typeof payload?.sid === "string" ? payload.sid : "anon";
   } catch {
     return "anon";
   }

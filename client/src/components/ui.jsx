@@ -35,7 +35,7 @@ export function StatCard({ label, value, detail, tone = "default" }) {
 
 export function EmptyState({ title, description, action }) {
   return (
-    <div className="rounded-xl border border-dashed border-line bg-surface-card/70 px-6 py-10 text-center">
+    <div className="rounded-xl border border-dashed border-line bg-surfaceCard/70 px-6 py-10 text-center">
       <h2 className="text-base font-semibold text-ink">{title}</h2>
       {description ? <p className="mx-auto mt-2 max-w-xl text-sm text-muted">{description}</p> : null}
       {action ? <div className="mt-4 flex justify-center">{action}</div> : null}
@@ -46,21 +46,21 @@ export function EmptyState({ title, description, action }) {
 export function Badge({ children, tone = "slate" }) {
   const tones = {
     slate: "bg-surfaceRaised text-ink border-line",
-    green: "bg-emerald-50 text-emerald-800 border-emerald-200",
-    red: "bg-red-50 text-red-800 border-red-200",
-    amber: "bg-amber-50 text-amber-800 border-amber-200",
-    blue: "bg-sky-50 text-sky-800 border-sky-200",
-    teal: "bg-teal-50 text-teal-800 border-teal-200",
+    green: "bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-200 dark:border-emerald-500/40",
+    red: "bg-red-50 text-red-800 border-red-200 dark:bg-red-950/50 dark:text-red-200 dark:border-red-500/40",
+    amber: "bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/50 dark:text-amber-200 dark:border-amber-500/40",
+    blue: "bg-sky-50 text-sky-800 border-sky-200 dark:bg-sky-950/50 dark:text-sky-200 dark:border-sky-500/40",
+    teal: "bg-teal-50 text-teal-800 border-teal-200 dark:bg-teal-950/50 dark:text-teal-200 dark:border-teal-500/40",
   };
   return <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium ${tones[tone] || tones.slate}`}>{children}</span>;
 }
 
 export function SeverityBadge({ severity }) {
   const map = {
-    critical: "bg-red-50 text-red-800 border-red-200",
-    high: "bg-orange-50 text-orange-800 border-orange-200",
-    medium: "bg-amber-50 text-amber-800 border-amber-200",
-    low: "bg-sky-50 text-sky-800 border-sky-200",
+    critical: "bg-red-50 text-red-800 border-red-200 dark:bg-red-950/50 dark:text-red-200 dark:border-red-500/40",
+    high: "bg-orange-50 text-orange-800 border-orange-200 dark:bg-orange-950/50 dark:text-orange-200 dark:border-orange-500/40",
+    medium: "bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/50 dark:text-amber-200 dark:border-amber-500/40",
+    low: "bg-sky-50 text-sky-800 border-sky-200 dark:bg-sky-950/50 dark:text-sky-200 dark:border-sky-500/40",
     info: "bg-surfaceRaised text-ink border-line",
   };
   return (
@@ -116,9 +116,9 @@ export function TextInput({ label, error, hint, className = "", id, ...props }) 
   return (
     <label className={`block ${className}`}>
       {label ? <span className="mb-1 block text-sm font-medium text-ink">{label}</span> : null}
-      <input id={inputId} className={`w-full rounded-md border px-3 py-2 text-sm text-ink placeholder:text-muted ${error ? "border-red-300" : "border-line"} bg-panel`} {...props} />
+      <input id={inputId} className={`w-full rounded-md border px-3 py-2 text-sm text-ink placeholder:text-muted ${error ? "border-red-300 dark:border-red-500/50" : "border-line"} bg-panel`} {...props} />
       {hint && !error ? <span className="mt-1 block text-xs text-muted">{hint}</span> : null}
-      {error ? <span className="mt-1 block text-xs text-red-700">{error}</span> : null}
+      {error ? <span className="mt-1 block text-xs text-red-700 dark:text-red-400">{error}</span> : null}
     </label>
   );
 }

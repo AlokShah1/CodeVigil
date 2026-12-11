@@ -130,13 +130,16 @@ export async function apiFetch(path, options = {}, _retried = false) {
   if (data?.csrfToken) cachedCsrfToken = data.csrfToken;
 
   if (!res.ok) {
-    const err = data?.error || {};
+    const err = typeof data === "object" && data ? (data.error || {}) : {};
     // If CSRF cookie rotated/expired, refresh token once and retry state-changing call
     if (res.status === 403 && (err.code === "csrf_missing" || err.code === "csrf_invalid") && !_retried) {
       await ensureCsrfToken(true);
       return apiFetch(path, options, true);
     }
-    throw new ApiError(err.message || "Request failed", res.status, err.code, err.details);
+    const fallbackMsg = typeof data === "string"
+      ? `API request failed (HTTP ${res.status})`
+      : "Request failed";
+    throw new ApiError(err.message || fallbackMsg, res.status, err.code, err.details);
   }
   return data;
 }

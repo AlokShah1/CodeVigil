@@ -136,11 +136,27 @@ export function Background3D() {
       <div className="orb-3d orb-b" />
       <div className="orb-3d orb-c" />
 
-      <div className="prism-stage">
+      <div className="prism-stage prism-stage--primary">
         <div className="prism-aura" />
         <div className="prism-rig">
           <div className="orbital-ring orbital-ring-a" />
           <div className="orbital-ring orbital-ring-b" />
+          <div className="prism-core" />
+          <div className="prism-cube">
+            <span className="cube-face face-front" />
+            <span className="cube-face face-back" />
+            <span className="cube-face face-right" />
+            <span className="cube-face face-left" />
+            <span className="cube-face face-top" />
+            <span className="cube-face face-bottom" />
+          </div>
+        </div>
+      </div>
+
+      <div className="prism-stage prism-stage--secondary">
+        <div className="prism-aura" />
+        <div className="prism-rig">
+          <div className="orbital-ring orbital-ring-a" />
           <div className="prism-core" />
           <div className="prism-cube">
             <span className="cube-face face-front" />

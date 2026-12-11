@@ -35,7 +35,7 @@ export function StatCard({ label, value, detail, tone = "default" }) {
 
 export function EmptyState({ title, description, action }) {
   return (
-    <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50/70 px-6 py-10 text-center">
+    <div className="rounded-xl border border-dashed border-line bg-surface-card/70 px-6 py-10 text-center">
       <h2 className="text-base font-semibold text-ink">{title}</h2>
       {description ? <p className="mx-auto mt-2 max-w-xl text-sm text-muted">{description}</p> : null}
       {action ? <div className="mt-4 flex justify-center">{action}</div> : null}
@@ -45,7 +45,7 @@ export function EmptyState({ title, description, action }) {
 
 export function Badge({ children, tone = "slate" }) {
   const tones = {
-    slate: "bg-slate-100 text-slate-700 border-slate-200",
+    slate: "bg-surfaceRaised text-ink border-line",
     green: "bg-emerald-50 text-emerald-800 border-emerald-200",
     red: "bg-red-50 text-red-800 border-red-200",
     amber: "bg-amber-50 text-amber-800 border-amber-200",
@@ -61,7 +61,7 @@ export function SeverityBadge({ severity }) {
     high: "bg-orange-50 text-orange-800 border-orange-200",
     medium: "bg-amber-50 text-amber-800 border-amber-200",
     low: "bg-sky-50 text-sky-800 border-sky-200",
-    info: "bg-slate-100 text-slate-700 border-slate-200",
+    info: "bg-surfaceRaised text-ink border-line",
   };
   return (
     <span className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-medium ${map[severity] || map.info}`}>
@@ -99,10 +99,10 @@ export function StatusBadge({ status }) {
 
 export function Button({ children, variant = "primary", className = "", ...props }) {
   const styles = {
-    primary: "bg-brand text-white hover:bg-brandDark border-transparent",
-    secondary: "bg-white text-slate-700 hover:bg-slate-50 border-line",
+    primary: "bg-brand text-white hover:bg-brandHover border-transparent",
+    secondary: "bg-panel text-ink hover:bg-surfaceRaised border-line",
     danger: "bg-red-600 text-white hover:bg-red-700 border-transparent",
-    ghost: "bg-transparent text-slate-700 hover:bg-slate-100 border-transparent",
+    ghost: "bg-transparent text-ink hover:bg-surfaceRaised border-transparent",
   };
   return (
     <button className={`inline-flex items-center justify-center gap-2 rounded-md border px-3 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-60 ${styles[variant]} ${className}`} {...props}>
@@ -115,8 +115,8 @@ export function TextInput({ label, error, hint, className = "", id, ...props }) 
   const inputId = id || props.name;
   return (
     <label className={`block ${className}`}>
-      {label ? <span className="mb-1 block text-sm font-medium text-slate-700">{label}</span> : null}
-      <input id={inputId} className={`w-full rounded-md border px-3 py-2 text-sm text-ink placeholder:text-slate-400 ${error ? "border-red-300" : "border-slate-300"} bg-white`} {...props} />
+      {label ? <span className="mb-1 block text-sm font-medium text-ink">{label}</span> : null}
+      <input id={inputId} className={`w-full rounded-md border px-3 py-2 text-sm text-ink placeholder:text-muted ${error ? "border-red-300" : "border-line"} bg-panel`} {...props} />
       {hint && !error ? <span className="mt-1 block text-xs text-muted">{hint}</span> : null}
       {error ? <span className="mt-1 block text-xs text-red-700">{error}</span> : null}
     </label>
@@ -124,5 +124,5 @@ export function TextInput({ label, error, hint, className = "", id, ...props }) 
 }
 
 export function Skeleton({ className = "" }) {
-  return <div className={`animate-pulse rounded bg-slate-200 ${className}`} aria-hidden="true" />;
+  return <div className={`animate-pulse rounded bg-surfaceRaised ${className}`} aria-hidden="true" />;
 }

@@ -34,3 +34,22 @@ export const findingUpdateSchema = z.object({
 export function parseBody(schema, body) {
   return schema.parse(body);
 }
+
+export const emailRequestSchema = z.object({
+  email: z.string().trim().email().max(254),
+});
+
+export const emailVerifySchema = z.object({
+  email: z.string().trim().email().max(254),
+  code: z.string().trim().regex(/^\d{6}$/),
+});
+
+export const passwordForgotSchema = z.object({
+  email: z.string().trim().email().max(254),
+});
+
+export const passwordResetSchema = z.object({
+  email: z.string().trim().email().max(254),
+  token: z.string().trim().min(1).max(128),
+  newPassword: z.string().min(8).max(128),
+});

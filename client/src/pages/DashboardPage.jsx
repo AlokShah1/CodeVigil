@@ -97,11 +97,11 @@ export function DashboardPage() {
                 </div>
               </div>
             ) : (
-              <div className="rounded-lg bg-slate-50 p-4 text-sm text-muted">
+              <div className="rounded-lg bg-surfaceRaised p-4 text-sm text-muted">
                 <div className="flex items-start gap-3">
-                  <ShieldAlert size={18} className="mt-0.5 text-slate-500" />
+                  <ShieldAlert size={18} className="mt-0.5 text-muted" />
                   <div>
-                    <p className="font-medium text-slate-700">No scans yet</p>
+                    <p className="font-medium text-ink">No scans yet</p>
                     <p className="mt-1">Your latest scan summary will appear here after you run a scan.</p>
                   </div>
                 </div>
@@ -134,7 +134,7 @@ export function DashboardPage() {
               </thead>
               <tbody>
                 {data.recentScans.map((s) => (
-                  <tr key={s.id} className="border-b border-slate-100 align-top">
+                  <tr key={s.id} className="border-b border-line align-top">
                     <td className="py-3 pr-4">
                       <div className="font-medium text-ink break-words max-w-md">{s.targetLabel}</div>
                       <div className="text-xs text-muted capitalize">{s.targetType}</div>

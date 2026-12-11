@@ -3,17 +3,49 @@
 @tailwind utilities;
 
 :root {
-  color: #0f172a;
-  background: #f6f8fb;
+  --bg-main: #F6F0E8;
+  --surface-card: #FFFCF7;
+  --surface-raised: #F1E7DB;
+  --border-color: #DCCFC2;
+  --text-primary: #2E1B22;
+  --text-muted: #6F5D61;
+  --brand-primary: #7A263B;
+  --brand-hover: #5E1D30;
+  --gold-accent: #8B6A33;
+  --color-critical: #B91C1C;
+  --color-high: #C2410C;
+  --color-medium: #B45309;
+  --color-low: #0369a1;
+  --shadow-panel: 0 1px 2px rgba(46, 27, 34, 0.04), 0 8px 24px rgba(46, 27, 34, 0.04);
+  color: #2E1B22;
+  background: #F6F0E8;
   font-family: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
   line-height: 1.4;
+}
+
+html.dark {
+  --bg-main: #120D10;
+  --surface-card: #1D151A;
+  --surface-raised: #291D23;
+  --border-color: #49343D;
+  --text-primary: #F7EFE9;
+  --text-muted: #BDAEB1;
+  --brand-primary: #A9405A;
+  --brand-hover: #C65A70;
+  --gold-accent: #D5B568;
+  --color-critical: #F87171;
+  --color-high: #FB923C;
+  --color-medium: #FBBF24;
+  --color-low: #60A5FA;
+  --shadow-panel: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.4);
+  color: #F7EFE9;
+  background: #120D10;
 }
 
 body {
   margin: 0;
   min-width: 320px;
-  background:
-    linear-gradient(180deg, #f8fafc 0%, #f3f7fb 100%);
+  background: linear-gradient(180deg, var(--bg-main) 0%, color-mix(in srgb, var(--bg-main) 82%, var(--surface-raised)) 100%);
 }
 
 * { box-sizing: border-box; }
@@ -26,8 +58,8 @@ button { font: inherit; }
   position: absolute;
   left: -999px;
   top: 8px;
-  background: #0f766e;
-  color: white;
+  background: var(--brand-primary);
+  color: #fff;
   padding: 8px 12px;
   border-radius: 6px;
   z-index: 100;
@@ -35,7 +67,7 @@ button { font: inherit; }
 .skip-link:focus { left: 8px; }
 
 :focus-visible {
-  outline: 2px solid #0f766e;
+  outline: 2px solid var(--gold-accent);
   outline-offset: 2px;
 }
 
@@ -46,4 +78,82 @@ button { font: inherit; }
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* ---------- 3D background visuals ---------- */
+.bg-3d {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+}
+.bg-3d .orb-3d {
+  position: absolute;
+  border-radius: 50%;
+}
+.orb-3d.orb-a {
+  width: 46vmax;
+  height: 46vmax;
+  top: -12vmax;
+  right: -14vmax;
+  background: radial-gradient(circle at 35% 35%, var(--gold-accent), transparent 65%);
+  opacity: 0.16;
+  animation: orb-spin-a 70s linear infinite;
+  transform: translate(calc(var(--bg3d-x, 0) * 12px), calc(var(--bg3d-y, 0) * 12px));
+}
+.orb-3d.orb-b {
+  width: 34vmax;
+  height: 34vmax;
+  top: 20vh;
+  left: -14vmax;
+  background: radial-gradient(circle at 35% 35%, var(--brand-primary), transparent 65%);
+  opacity: 0.14;
+  animation: orb-spin-b 90s linear infinite;
+  transform: translate(calc(var(--bg3d-x, 0) * -10px), calc(var(--bg3d-y, 0) * -10px));
+}
+.orb-3d.orb-c {
+  width: 22vmax;
+  height: 22vmax;
+  bottom: -8vmax;
+  right: 18vw;
+  background: radial-gradient(circle at 35% 35%, var(--gold-accent), transparent 65%);
+  opacity: 0.12;
+  animation: orb-spin-c 55s linear infinite reverse;
+  transform: translate(calc(var(--bg3d-x, 0) * 8px), calc(var(--bg3d-y, 0) * -8px));
+}
+@keyframes orb-spin-a { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@keyframes orb-spin-b { from { transform: rotate(0deg); } to { transform: rotate(-360deg); } }
+@keyframes orb-spin-c { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+.bg-3d-particles { position: absolute; inset: 0; }
+.bg-3d-particles span {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--gold-accent);
+  opacity: 0.35;
+  animation: bg3d-float 9s ease-in-out infinite;
+}
+.bg-3d-particles span:nth-child(1) { top: 18%; left: 12%; animation-delay: 0s; }
+.bg-3d-particles span:nth-child(2) { top: 68%; left: 22%; animation-delay: -2s; }
+.bg-3d-particles span:nth-child(3) { top: 32%; left: 82%; animation-delay: -4s; }
+.bg-3d-particles span:nth-child(4) { top: 78%; left: 70%; animation-delay: -6s; }
+@keyframes bg3d-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-24px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .orb-3d, .bg-3d-particles span { animation: none !important; }
+}
+@media (max-width: 768px) {
+  .orb-3d, .bg-3d-particles span { animation: none !important; }
+}
+
+/* Theme transition animation helper */
+html.theme-anim,
+html.theme-anim *,
+html.theme-anim *::before,
+html.theme-anim *::after {
+  transition-property: background-color, border-color, color;
+  transition-duration: 0.25s;
+  transition-timing-function: ease;
 }

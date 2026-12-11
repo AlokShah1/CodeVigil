@@ -8,6 +8,12 @@ const userSchema = new mongoose.Schema(
     settings: {
       scanRetentionDays: { type: Number, default: 30, min: 1, max: 365 },
     },
+    googleId: { type: String, unique: true, sparse: true },
+    emailVerified: { type: Boolean, default: false },
+    emailVerificationTokenHash: { type: String, default: null },
+    emailVerificationExpires: { type: Date, default: null },
+    passwordResetTokenHash: { type: String, default: null },
+    passwordResetExpires: { type: Date, default: null },
   },
   { timestamps: true }
 );

@@ -1,3 +1,5 @@
+export const API_BASE = import.meta.env.VITE_API_BASE_URL || "";
+
 export function getCookie(name) {
   const value = `; ${document.cookie}`;
   const parts = value.split(`; ${name}=`);
@@ -71,6 +73,7 @@ export const api = {
   csrf: () => apiFetch("/api/v1/auth/csrf"),
   me: () => apiFetch("/api/v1/auth/me"),
   login: (payload) => apiFetch("/api/v1/auth/login", { method: "POST", body: payload }),
+  requestPasswordReset: (payload) => apiFetch("/api/v1/auth/password/forgot", { method: "POST", body: payload }),
   register: (payload) => apiFetch("/api/v1/auth/register", { method: "POST", body: payload }),
   logout: () => apiFetch("/api/v1/auth/logout", { method: "POST" }),
   logoutAll: () => apiFetch("/api/v1/auth/logout-all", { method: "POST" }),

@@ -1,5 +1,7 @@
 import React from "react";
-import { Routes, Route, Navigate } from "react-router-dom";
+import { ThemeProvider } from "./theme/ThemeContext.jsx";
+import { Routes, Route } from "react-router-dom";
+import { Background3D } from "./components/Background3D.jsx";
 import { AppLayout } from "./components/AppLayout.jsx";
 import { ProtectedRoute, PublicOnlyRoute } from "./components/RouteGuards.jsx";
 import { LoginPage } from "./pages/LoginPage.jsx";
@@ -12,9 +14,11 @@ import { HistoryPage } from "./pages/HistoryPage.jsx";
 import { SettingsPage } from "./pages/SettingsPage.jsx";
 import { NotFoundPage } from "./pages/NotFoundPage.jsx";
 
-export function App() {
+function AppRoutes() {
   return (
-    <Routes>
+    <>
+      <Background3D />
+      <Routes>
       <Route path="/login" element={<PublicOnlyRoute><LoginPage /></PublicOnlyRoute>} />
       <Route path="/register" element={<PublicOnlyRoute><RegisterPage /></PublicOnlyRoute>} />
 
@@ -29,6 +33,15 @@ export function App() {
 
       <Route path="/404" element={<NotFoundPage />} />
       <Route path="*" element={<NotFoundPage />} />
-    </Routes>
+      </Routes>
+    </>
+  );
+}
+
+export function App() {
+  return (
+    <ThemeProvider>
+      <AppRoutes />
+    </ThemeProvider>
   );
 }

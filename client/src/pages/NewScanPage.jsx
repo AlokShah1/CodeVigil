@@ -61,16 +61,16 @@ export function NewScanPage() {
         <Panel className="p-5 lg:col-span-2">
           <form onSubmit={onSubmit} className="space-y-5">
             <fieldset>
-              <legend className="text-sm font-medium text-slate-700">Scan target</legend>
+              <legend className="text-sm font-medium text-ink">Scan target</legend>
               <div className="mt-2 grid gap-3 sm:grid-cols-3">
                 {TYPES.map((t) => {
                   const Icon = t.icon;
                   const active = targetType === t.id;
                   return (
-                    <label key={t.id} className={`cursor-pointer rounded-lg border p-4 ${active ? "border-brand bg-teal-50/40" : "border-slate-200 bg-white hover:bg-slate-50"}`}>
+                    <label key={t.id} className={`cursor-pointer rounded-lg border p-4 ${active ? "border-brand bg-surfaceRaised" : "border-line bg-panel hover:bg-surfaceRaised"}`}>
                       <input type="radio" name="targetType" value={t.id} checked={active} onChange={() => { setTargetType(t.id); setError(""); setFile(null); }} className="sr-only" />
                       <div className="flex items-start gap-3">
-                        <Icon size={18} className={active ? "text-brand" : "text-slate-500"} />
+                        <Icon size={18} className={active ? "text-brand" : "text-muted"} />
                         <div>
                           <div className="text-sm font-medium text-ink">{t.label}</div>
                           <div className="mt-1 text-xs text-muted">{t.desc}</div>
@@ -96,12 +96,12 @@ export function NewScanPage() {
             ) : (
               <div>
                 <label className="block">
-                  <span className="mb-1 block text-sm font-medium text-slate-700">{targetType === "env" ? ".env / text file" : "Project ZIP (.zip)"}</span>
+                  <span className="mb-1 block text-sm font-medium text-ink">{targetType === "env" ? ".env / text file" : "Project ZIP (.zip)"}</span>
                   <input
                     type="file"
                     accept={targetType === "zip" ? ".zip,application/zip" : ".env,.txt,text/plain"}
                     onChange={(e) => setFile(e.target.files?.[0] || null)}
-                    className="block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm file:mr-3 file:rounded file:border-0 file:bg-slate-100 file:px-3 file:py-1.5 file:text-sm file:font-medium"
+                    className="block w-full rounded-md border border-line bg-panel px-3 py-2 text-sm file:mr-3 file:rounded file:border-0 file:bg-surfaceRaised file:px-3 file:py-1.5 file:text-sm file:font-medium"
                   />
                 </label>
                 <p className="mt-1 text-xs text-muted">
@@ -109,7 +109,7 @@ export function NewScanPage() {
                     ? "Only the selected file is scanned. Raw .env contents are not stored; findings are redacted."
                     : "ZIP entries are validated and extracted safely. Nested archives, symlinks, and unsafe paths are rejected."}
                 </p>
-                {file ? <p className="mt-2 text-xs text-slate-700">Selected: <span className="font-mono">{file.name}</span> ({Math.ceil(file.size / 1024)} KB)</p> : null}
+                {file ? <p className="mt-2 text-xs text-ink">Selected: <span className="font-mono">{file.name}</span> ({Math.ceil(file.size / 1024)} KB)</p> : null}
               </div>
             )}
 
@@ -126,7 +126,7 @@ export function NewScanPage() {
           <h2 className="text-base font-semibold text-ink">Scan scope and limits</h2>
           <div className="mt-4 space-y-4 text-sm text-muted">
             <div>
-              <p className="font-medium text-slate-700">What is checked</p>
+              <p className="font-medium text-ink">What is checked</p>
               <ul className="mt-1 list-disc space-y-1 pl-5">
                 <li>Common secret patterns in supported text files (redacted in results).</li>
                 <li>Dependency manifests (package.json/lockfiles, pinned requirements.txt) against OSV.dev.</li>
@@ -134,7 +134,7 @@ export function NewScanPage() {
               </ul>
             </div>
             <div>
-              <p className="font-medium text-slate-700">Limits</p>
+              <p className="font-medium text-ink">Limits</p>
               <ul className="mt-1 list-disc space-y-1 pl-5">
                 <li>Public GitHub repos only; no private repos or tokens.</li>
                 <li>File count, size, and scan duration limits apply.</li>

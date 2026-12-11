@@ -31,8 +31,8 @@ export function HistoryPage() {
       {error ? <div className="mb-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">{error}</div> : null}
       <Panel className="p-5">
         <div className="mb-4 flex items-center gap-3">
-          <label className="text-sm text-slate-700">Status</label>
-          <select className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm" value={status} onChange={(e) => setStatus(e.target.value)}>
+          <label className="text-sm text-ink">Status</label>
+          <select className="rounded-md border border-line bg-panel px-3 py-2 text-sm" value={status} onChange={(e) => setStatus(e.target.value)}>
             <option value="">All</option>
             <option value="queued">Queued</option>
             <option value="completed">Completed</option>
@@ -58,7 +58,7 @@ export function HistoryPage() {
               </thead>
               <tbody>
                 {data.scans.map((s) => (
-                  <tr key={s.id} className="border-b border-slate-100 align-top">
+                  <tr key={s.id} className="border-b border-line align-top">
                     <td className="py-3 pr-4 text-muted whitespace-nowrap">{formatDate(s.createdAt)}</td>
                     <td className="py-3 pr-4">
                       <div className="font-medium text-ink break-words max-w-lg">{s.targetLabel}</div>

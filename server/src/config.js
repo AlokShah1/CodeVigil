@@ -35,6 +35,16 @@ const baseSchema = z.object({
   SCAN_CONCURRENCY: z.coerce.number().int().positive().default(2),
   PER_USER_ACTIVE_SCANS: z.coerce.number().int().positive().default(2),
   PER_USER_SCANS_PER_HOUR: z.coerce.number().int().positive().default(10),
+  GOOGLE_CLIENT_ID: z.string().optional(),
+  GOOGLE_CLIENT_SECRET: z.string().optional(),
+  GOOGLE_CALLBACK_URL: z.string().optional(),
+  RESEND_API_KEY: z.string().optional(),
+  RESEND_FROM_EMAIL: z.string().optional(),
+  RESEND_TEST_MODE: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((v) => v === "true"),
+  RESEND_TEST_EMAIL: z.string().optional(),
   GITHUB_USER_AGENT: z.string().default("CodeVigil/1.0"),
   OSV_API_URL: z.string().url().default("https://api.osv.dev/v1"),
   SCAN_RETENTION_DAYS: z.coerce.number().int().positive().default(30),

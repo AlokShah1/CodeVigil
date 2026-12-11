@@ -117,12 +117,12 @@ export function ScanStatusPage() {
                         failedEnd ? "border-amber-400 bg-amber-50 text-amber-700" :
                         done ? "border-teal-600 bg-teal-600 text-white" :
                         current ? "border-brand bg-teal-50 text-brand" :
-                        "border-slate-300 bg-white text-slate-400"
+                        "border-line bg-panel text-slate-400"
                       }`}>
                         {done ? "✓" : idx + 1}
                       </div>
                       <div>
-                        <p className={`text-sm ${current || done || failedEnd ? "text-ink font-medium" : "text-slate-500"}`}>
+                        <p className={`text-sm ${current || done || failedEnd ? "text-ink font-medium" : "text-muted"}`}>
                           {p.label}
                           {failedEnd && scan.status !== "completed" ? ` (${statusLabel(scan.status)})` : ""}
                         </p>

@@ -1,4 +1,4 @@
-﻿import "dotenv/config";
+import "dotenv/config";
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
@@ -10,6 +10,8 @@ import { csrfProtection } from "./middleware/csrf.js";
 import { notFound, errorHandler } from "./middleware/errors.js";
 import { generalLimiter } from "./middleware/rateLimit.js";
 import { authRouter } from "./routes/auth.js";
+import { authGoogleRouter } from "./routes/authGoogle.js";
+import { authEmailRouter } from "./routes/authEmail.js";
 import { scansRouter } from "./routes/scans.js";
 import { settingsRouter } from "./routes/settings.js";
 import { reportsRouter } from "./routes/reports.js";
@@ -48,6 +50,8 @@ export function createApp() {
   app.use("/api/v1", csrfProtection);
 
   app.use("/api/v1/auth", authRouter);
+  app.use("/api/v1/auth", authGoogleRouter);
+  app.use("/api/v1/auth", authEmailRouter);
   app.use("/api/v1/scans", scansRouter);
   app.use("/api/v1/settings", settingsRouter);
   app.use("/api/v1/reports", reportsRouter);

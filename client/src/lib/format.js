@@ -37,7 +37,7 @@ export function severityTone(severity) {
     high: { bg: "bg-orange-50", text: "text-orange-800", border: "border-orange-200", dot: "bg-orange-500" },
     medium: { bg: "bg-amber-50", text: "text-amber-800", border: "border-amber-200", dot: "bg-amber-500" },
     low: { bg: "bg-sky-50", text: "text-sky-800", border: "border-sky-200", dot: "bg-sky-500" },
-    info: { bg: "bg-slate-100", text: "text-slate-700", border: "border-slate-200", dot: "bg-slate-500" },
+    info: { bg: "bg-surfaceRaised", text: "text-ink", border: "border-line", dot: "bg-gold" },
   };
   return map[severity] || map.info;
 }

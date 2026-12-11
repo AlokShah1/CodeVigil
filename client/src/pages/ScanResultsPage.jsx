@@ -95,10 +95,10 @@ export function ScanResultsPage() {
         actions={
           scan ? (
             <div className="flex flex-wrap gap-2">
-              <a href={api.exportJsonUrl(scan.id)} className="inline-flex items-center gap-2 rounded-md border border-line bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
+              <a href={api.exportJsonUrl(scan.id)} className="inline-flex items-center gap-2 rounded-md border border-line bg-panel px-3 py-2 text-sm font-medium text-ink hover:bg-surfaceRaised">
                 <FileJson size={16} /> JSON
               </a>
-              <a href={api.exportPdfUrl(scan.id)} className="inline-flex items-center gap-2 rounded-md border border-line bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
+              <a href={api.exportPdfUrl(scan.id)} className="inline-flex items-center gap-2 rounded-md border border-line bg-panel px-3 py-2 text-sm font-medium text-ink hover:bg-surfaceRaised">
                 <Download size={16} /> PDF
               </a>
             </div>
@@ -127,9 +127,9 @@ export function ScanResultsPage() {
                   <p className="text-sm text-muted">{scoreLabel(scan.riskScore)}</p>
                 </div>
               </div>
-              <div className="mt-4 rounded-md border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">
+              <div className="mt-4 rounded-md border border-line bg-surfaceRaised p-3 text-sm text-ink">
                 <div className="flex items-start gap-2">
-                  <Info size={16} className="mt-0.5 text-slate-500" />
+                  <Info size={16} className="mt-0.5 text-muted" />
                   <div>
                     <p className="font-medium">How this score is calculated</p>
                     <p className="mt-1 text-muted">Score is based on severity and count, adjusted down for heuristic/inconclusive findings and incomplete coverage. It is an aid for prioritization, not a security certification.</p>
@@ -146,8 +146,8 @@ export function ScanResultsPage() {
                 <div className="flex justify-between"><dt className="text-muted">High</dt><dd className="font-medium text-high">{counts.high ?? 0}</dd></div>
                 <div className="flex justify-between"><dt className="text-muted">Medium</dt><dd className="font-medium text-medium">{counts.medium ?? 0}</dd></div>
                 <div className="flex justify-between"><dt className="text-muted">Low</dt><dd className="font-medium text-low">{counts.low ?? 0}</dd></div>
-                <div className="flex justify-between"><dt className="text-muted">Info</dt><dd className="font-medium text-slate-700">{counts.info ?? 0}</dd></div>
-                <div className="flex justify-between border-t border-line pt-2"><dt className="text-slate-700 font-medium">Total</dt><dd className="font-semibold">{counts.total ?? 0}</dd></div>
+                <div className="flex justify-between"><dt className="text-muted">Info</dt><dd className="font-medium text-ink">{counts.info ?? 0}</dd></div>
+                <div className="flex justify-between border-t border-line pt-2"><dt className="text-ink font-medium">Total</dt><dd className="font-semibold">{counts.total ?? 0}</dd></div>
               </dl>
             </Panel>
 
@@ -174,22 +174,22 @@ export function ScanResultsPage() {
                 <p className="text-sm text-muted">Filter by severity, type, confidence, or status. Click a row to view details.</p>
               </div>
               <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
-                <input aria-label="Search findings" className="rounded-md border border-slate-300 px-3 py-2 text-sm" placeholder="Search title/path/detector" value={filters.q} onChange={(e) => set({ q: e.target.value })} />
-                <select aria-label="Severity filter" className="rounded-md border border-slate-300 px-3 py-2 text-sm bg-white" value={filters.severity} onChange={(e) => set({ severity: e.target.value })}>
+                <input aria-label="Search findings" className="rounded-md border border-line px-3 py-2 text-sm" placeholder="Search title/path/detector" value={filters.q} onChange={(e) => set({ q: e.target.value })} />
+                <select aria-label="Severity filter" className="rounded-md border border-line px-3 py-2 text-sm bg-panel" value={filters.severity} onChange={(e) => set({ severity: e.target.value })}>
                   <option value="">All severities</option>
                   {['critical','high','medium','low','info'].map(s => <option key={s} value={s}>{s}</option>)}
                 </select>
-                <select aria-label="Type filter" className="rounded-md border border-slate-300 px-3 py-2 text-sm bg-white" value={filters.type} onChange={(e) => set({ type: e.target.value })}>
+                <select aria-label="Type filter" className="rounded-md border border-line px-3 py-2 text-sm bg-panel" value={filters.type} onChange={(e) => set({ type: e.target.value })}>
                   <option value="">All types</option>
                   <option value="secret">Secret</option>
                   <option value="dependency">Dependency</option>
                   <option value="config">Configuration</option>
                 </select>
-                <select aria-label="Confidence filter" className="rounded-md border border-slate-300 px-3 py-2 text-sm bg-white" value={filters.confidence} onChange={(e) => set({ confidence: e.target.value })}>
+                <select aria-label="Confidence filter" className="rounded-md border border-line px-3 py-2 text-sm bg-panel" value={filters.confidence} onChange={(e) => set({ confidence: e.target.value })}>
                   <option value="">All confidence</option>
                   {['confirmed','high','medium','low','heuristic','inconclusive'].map(s => <option key={s} value={s}>{s}</option>)}
                 </select>
-                <select aria-label="Status filter" className="rounded-md border border-slate-300 px-3 py-2 text-sm bg-white" value={filters.status} onChange={(e) => set({ status: e.target.value })}>
+                <select aria-label="Status filter" className="rounded-md border border-line px-3 py-2 text-sm bg-panel" value={filters.status} onChange={(e) => set({ status: e.target.value })}>
                   <option value="">All statuses</option>
                   <option value="open">Open</option>
                   <option value="reviewed">Reviewed</option>
@@ -216,14 +216,14 @@ export function ScanResultsPage() {
                   ) : findings.length === 0 ? (
                     <tr><td colSpan={6} className="py-8"><EmptyState title="No findings to show" description="No findings match the current filters, or the scan reported no issues. No reported issues does not guarantee the target is secure." /></td></tr>
                   ) : findings.map((f) => (
-                    <tr key={f.id} className="border-b border-slate-100 hover:bg-slate-50 cursor-pointer" onClick={() => openFinding(f.id)} onKeyDown={(e) => { if (e.key === 'Enter') openFinding(f.id); }} tabIndex={0}>
+                    <tr key={f.id} className="border-b border-line hover:bg-surfaceRaised cursor-pointer" onClick={() => openFinding(f.id)} onKeyDown={(e) => { if (e.key === 'Enter') openFinding(f.id); }} tabIndex={0}>
                       <td className="py-3 pr-4"><SeverityBadge severity={f.severity} /></td>
                       <td className="py-3 pr-4 capitalize text-muted">{f.type}</td>
                       <td className="py-3 pr-4">
                         <div className="font-medium text-ink">{f.title}</div>
                         <div className="text-xs text-muted">{f.detector}</div>
                       </td>
-                      <td className="py-3 pr-4 font-mono text-xs text-slate-700 break-all">{f.filePath || "—"}{f.line ? `:${f.line}` : ""}</td>
+                      <td className="py-3 pr-4 font-mono text-xs text-ink break-all">{f.filePath || "—"}{f.line ? `:${f.line}` : ""}</td>
                       <td className="py-3 pr-4 capitalize text-muted">{f.confidence}</td>
                       <td className="py-3 capitalize text-muted">{f.status}</td>
                     </tr>
@@ -239,10 +239,10 @@ export function ScanResultsPage() {
               <p className="mt-1 text-sm text-muted">Files not scanned due to limits or unsupported content.</p>
               <div className="mt-3 max-h-56 overflow-auto rounded border border-line">
                 <table className="min-w-full text-left text-xs">
-                  <thead className="bg-slate-50 text-muted"><tr><th className="px-3 py-2 font-medium">Path</th><th className="px-3 py-2 font-medium">Reason</th></tr></thead>
+                  <thead className="bg-surfaceRaised text-muted"><tr><th className="px-3 py-2 font-medium">Path</th><th className="px-3 py-2 font-medium">Reason</th></tr></thead>
                   <tbody>
                     {scan.skippedFiles.slice(0, 100).map((s, i) => (
-                      <tr key={i} className="border-t border-slate-100"><td className="px-3 py-2 font-mono break-all">{s.path}</td><td className="px-3 py-2 text-muted">{s.reason}</td></tr>
+                      <tr key={i} className="border-t border-line"><td className="px-3 py-2 font-mono break-all">{s.path}</td><td className="px-3 py-2 text-muted">{s.reason}</td></tr>
                     ))}
                   </tbody>
                 </table>
@@ -256,8 +256,8 @@ export function ScanResultsPage() {
       {activeFinding ? (
         <div className="fixed inset-0 z-40" aria-labelledby="finding-title" role="dialog" aria-modal="true">
           <div className="absolute inset-0 bg-slate-900/30" onClick={closeFinding} />
-          <div className="absolute inset-y-0 right-0 w-full max-w-2xl overflow-y-auto border-l border-line bg-white shadow-xl">
-            <div className="sticky top-0 flex items-start justify-between gap-4 border-b border-line bg-white px-5 py-4">
+          <div className="absolute inset-y-0 right-0 w-full max-w-2xl overflow-y-auto border-l border-line bg-panel shadow-xl">
+            <div className="sticky top-0 flex items-start justify-between gap-4 border-b border-line bg-panel px-5 py-4">
               <div>
                 <p className="text-xs uppercase tracking-wide text-muted">Finding details</p>
                 <h2 id="finding-title" className="mt-1 text-lg font-semibold text-ink">{activeFinding.title}</h2>
@@ -268,14 +268,14 @@ export function ScanResultsPage() {
                   <Badge tone="slate">Status: {activeFinding.status}</Badge>
                 </div>
               </div>
-              <button onClick={closeFinding} className="rounded-md border border-line p-2 text-slate-600 hover:bg-slate-50" aria-label="Close details">
+              <button onClick={closeFinding} className="rounded-md border border-line p-2 text-muted hover:bg-surfaceRaised" aria-label="Close details">
                 <X size={18} />
               </button>
             </div>
             <div className="space-y-5 px-5 py-5 text-sm">
               <div>
                 <h3 className="font-medium text-ink">Location</h3>
-                <p className="mt-1 font-mono text-xs text-slate-700 break-all">{activeFinding.filePath || "Not applicable"}{activeFinding.line ? `:${activeFinding.line}` : ""}</p>
+                <p className="mt-1 font-mono text-xs text-ink break-all">{activeFinding.filePath || "Not applicable"}{activeFinding.line ? `:${activeFinding.line}` : ""}</p>
                 {activeFinding.detector ? <p className="mt-1 text-muted">Detector: <span className="font-mono text-xs">{activeFinding.detector}</span></p> : null}
               </div>
               <div>
@@ -285,7 +285,7 @@ export function ScanResultsPage() {
               {activeFinding.evidence?.redactedExcerpt ? (
                 <div>
                   <h3 className="font-medium text-ink">Redacted excerpt</h3>
-                  <pre className="mt-2 overflow-x-auto rounded-md border border-slate-200 bg-slate-50 p-3 text-xs text-slate-800"><code>{activeFinding.evidence.redactedExcerpt}</code></pre>
+                  <pre className="mt-2 overflow-x-auto rounded-md border border-line bg-surfaceRaised p-3 text-xs text-slate-800"><code>{activeFinding.evidence.redactedExcerpt}</code></pre>
                   <p className="mt-1 text-xs text-muted">Secrets are redacted before storage and display.</p>
                 </div>
               ) : null}

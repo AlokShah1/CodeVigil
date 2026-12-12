@@ -1,14 +1,15 @@
 import path from "node:path";
 import fs from "node:fs";
+import crypto from "node:crypto";
 import { env } from "../config.js";
 import { scanTextForSecrets } from "./secrets.js";
 import { parsePackageJson, parsePackageLock, parseRequirementsTxt, selectDepsForQuery } from "./deps.js";
 import { queryOsvBatch, hydrateVulns, extractSeverity, extractFixedVersion } from "./osv.js";
 import { scanConfigText } from "./configRules.js";
 import { calculateRiskScore } from "./risk.js";
-import { parseGithubRepoUrl, fetchRepoMeta, fetchRepoTree, fetchBlobRaw } from "./github.js";
+import { parseGithubRepoUrl, fetchRepoMeta, fetchRepoTree, fetchBlobRaw, fetchRepoArchiveZip } from "./github.js";
 import { extractZipToDir, listFilesRecursive } from "./zip.js";
-import { isProbablyText, readTextFileBounded, removePath, safeJoin } from "../utils/files.js";
+import { ensureDir, isProbablyText, readTextFileBounded, removePath } from "../utils/files.js";
 
 const SUPPORTED_TEXT_EXTS = new Set([
   ".js",".ts",".jsx",".tsx",".mjs",".cjs",".json",".yml",".yaml",".env",".txt",".md",".py",".rb",".go",".java",".toml",".ini",".cfg",".conf",".xml",".html",".css",".sh",".ps1",
@@ -47,67 +48,10 @@ export async function scanSource({ source, limits = {}, signal, onPhase }) {
   let files = []; // {path, getText():Promise<{ok,content,reason,size}>}
   let targetLabel = "";
   let repoMeta = null;
+  let githubTempDir = null;
 
-  onPhase?.("retrieving_files", "Retrieving files to scan");
-  checkAbort();
-  if (source.type === "github") {
-    const parsed = parseGithubRepoUrl(source.repoUrl);
-    if (!parsed) throw Object.assign(new Error("Invalid GitHub repository URL"), { code: "invalid_repo_url", statusCode: 400 });
-    const meta = await fetchRepoMeta(parsed.owner, parsed.repo, { signal });
-    if (meta.private) throw Object.assign(new Error("Private repositories are not supported"), { code: "private_repo", statusCode: 400 });
-    repoMeta = { owner: meta.owner, repo: meta.repo, defaultBranch: meta.defaultBranch };
-    targetLabel = parsed.canonical;
-    const tree = await fetchRepoTree(parsed.owner, parsed.repo, meta.defaultBranch, { signal });
-    if (tree.truncated) {
-      coverage.truncated = true;
-      coverage.partial = true;
-      coverage.notes.push("GitHub tree response was truncated; scan may be incomplete.");
-    }
-    const blobs = tree.entries.filter((e) => e.type === "blob");
-    coverage.filesDiscovered = blobs.length;
-    // select supported candidates within limits
-    const maxFiles = limits.maxFiles || env.SCAN_MAX_FILES;
-    const maxTotal = limits.maxTotalBytes || env.SCAN_MAX_TOTAL_BYTES;
-    const maxFile = limits.maxFileBytes || env.SCAN_MAX_FILE_BYTES;
-    let total = 0;
-    for (const b of blobs) {
-      if (!isSupportedFile(b.path)) continue;
-      if (typeof b.size === "number" && b.size > maxFile) {
-        skippedFiles.push({ path: b.path, reason: "file_too_large" });
-        coverage.filesSkipped++;
-        continue;
-      }
-      if (typeof b.size === "number" && total + b.size > maxTotal) {
-        skippedFiles.push({ path: b.path, reason: "total_size_limit" });
-        coverage.filesSkipped++;
-        coverage.partial = true;
-        coverage.notes.push("Total scan size limit reached; some files were not scanned.");
-        continue;
-      }
-      if (files.length >= maxFiles) {
-        coverage.partial = true;
-        coverage.notes.push("File count limit reached; some files were not scanned.");
-        break;
-      }
-      total += typeof b.size === "number" ? b.size : 0;
-      files.push({
-        path: b.path,
-        getText: async () => {
-          try {
-            const buf = await fetchBlobRaw(parsed.owner, parsed.repo, b.sha, { signal, maxBytes: maxFile });
-            if (!isProbablyText(buf)) return { ok: false, reason: "binary_or_unsupported", size: buf.length };
-            return { ok: true, content: buf.toString("utf8"), size: buf.length };
-          } catch (e) {
-            if (e?.message === "file_too_large") return { ok: false, reason: "file_too_large" };
-            if (e?.message === "aborted") throw e;
-            return { ok: false, reason: "fetch_failed" };
-          }
-        },
-      });
-    }
-  } else if (source.type === "upload_dir") {
-    targetLabel = source.label;
-    const all = await listFilesRecursive(source.dir, { maxFiles: (limits.maxFiles || env.SCAN_MAX_FILES) * 5 });
+  const collectLocalFiles = async (rootDir, { stripTopLevel = false } = {}) => {
+    const all = await listFilesRecursive(rootDir, { maxFiles: (limits.maxFiles || env.SCAN_MAX_FILES) * 5 });
     coverage.filesDiscovered = all.length;
     const maxFiles = limits.maxFiles || env.SCAN_MAX_FILES;
     const maxTotal = limits.maxTotalBytes || env.SCAN_MAX_TOTAL_BYTES;
@@ -115,18 +59,113 @@ export async function scanSource({ source, limits = {}, signal, onPhase }) {
     let total = 0;
     for (const f of all) {
       checkAbort(); checkDeadline();
-      if (!isSupportedFile(f.path)) { continue; }
+      const relPath = stripTopLevel ? f.path.replace(/^[^/]+\//, "") : f.path;
+      if (!relPath || !isSupportedFile(relPath)) continue;
       let stat;
-      try { stat = await fs.promises.stat(f.absPath); } catch { skippedFiles.push({ path: f.path, reason: "stat_failed" }); coverage.filesSkipped++; continue; }
-      if (stat.size > maxFile) { skippedFiles.push({ path: f.path, reason: "file_too_large" }); coverage.filesSkipped++; continue; }
-      if (total + stat.size > maxTotal) { coverage.partial = true; coverage.notes.push("Total scan size limit reached; some files were not scanned."); skippedFiles.push({ path: f.path, reason: "total_size_limit" }); coverage.filesSkipped++; continue; }
+      try { stat = await fs.promises.stat(f.absPath); } catch { skippedFiles.push({ path: relPath, reason: "stat_failed" }); coverage.filesSkipped++; continue; }
+      if (stat.size > maxFile) { skippedFiles.push({ path: relPath, reason: "file_too_large" }); coverage.filesSkipped++; continue; }
+      if (total + stat.size > maxTotal) { coverage.partial = true; coverage.notes.push("Total scan size limit reached; some files were not scanned."); skippedFiles.push({ path: relPath, reason: "total_size_limit" }); coverage.filesSkipped++; continue; }
       if (files.length >= maxFiles) { coverage.partial = true; coverage.notes.push("File count limit reached; some files were not scanned."); break; }
       total += stat.size;
       files.push({
-        path: f.path,
+        path: relPath,
         getText: async () => readTextFileBounded(f.absPath, maxFile),
       });
     }
+  };
+
+  try {
+  onPhase?.("retrieving_files", "Retrieving files to scan");
+  checkAbort();
+  if (source.type === "github") {
+    const parsed = parseGithubRepoUrl(source.repoUrl);
+    if (!parsed) throw Object.assign(new Error("Invalid GitHub repository URL"), { code: "invalid_repo_url", statusCode: 400 });
+    targetLabel = parsed.canonical;
+    try {
+      const meta = await fetchRepoMeta(parsed.owner, parsed.repo, { signal });
+      if (meta.private) throw Object.assign(new Error("Private repositories are not supported"), { code: "private_repo", statusCode: 400 });
+      repoMeta = { owner: meta.owner, repo: meta.repo, defaultBranch: meta.defaultBranch };
+      const tree = await fetchRepoTree(parsed.owner, parsed.repo, meta.defaultBranch, { signal });
+      if (tree.truncated) {
+        coverage.truncated = true;
+        coverage.partial = true;
+        coverage.notes.push("GitHub tree response was truncated; scan may be incomplete.");
+      }
+      const blobs = tree.entries.filter((e) => e.type === "blob");
+      coverage.filesDiscovered = blobs.length;
+      const maxFiles = limits.maxFiles || env.SCAN_MAX_FILES;
+      const maxTotal = limits.maxTotalBytes || env.SCAN_MAX_TOTAL_BYTES;
+      const maxFile = limits.maxFileBytes || env.SCAN_MAX_FILE_BYTES;
+      let total = 0;
+      for (const b of blobs) {
+        if (!isSupportedFile(b.path)) continue;
+        if (typeof b.size === "number" && b.size > maxFile) {
+          skippedFiles.push({ path: b.path, reason: "file_too_large" });
+          coverage.filesSkipped++;
+          continue;
+        }
+        if (typeof b.size === "number" && total + b.size > maxTotal) {
+          skippedFiles.push({ path: b.path, reason: "total_size_limit" });
+          coverage.filesSkipped++;
+          coverage.partial = true;
+          coverage.notes.push("Total scan size limit reached; some files were not scanned.");
+          continue;
+        }
+        if (files.length >= maxFiles) {
+          coverage.partial = true;
+          coverage.notes.push("File count limit reached; some files were not scanned.");
+          break;
+        }
+        total += typeof b.size === "number" ? b.size : 0;
+        files.push({
+          path: b.path,
+          getText: async () => {
+            try {
+              const buf = await fetchBlobRaw(parsed.owner, parsed.repo, b.sha, {
+                filePath: b.path,
+                ref: meta.defaultBranch,
+                signal,
+                maxBytes: maxFile,
+              });
+              if (!isProbablyText(buf)) return { ok: false, reason: "binary_or_unsupported", size: buf.length };
+              return { ok: true, content: buf.toString("utf8"), size: buf.length };
+            } catch (e) {
+              if (e?.message === "file_too_large") return { ok: false, reason: "file_too_large" };
+              if (e?.message === "aborted") throw e;
+              return { ok: false, reason: "fetch_failed" };
+            }
+          },
+        });
+      }
+    } catch (err) {
+      if (!String(err?.message || "").startsWith("github_rate_limited")) throw err;
+      onPhase?.("retrieving_files", "Downloading public repository archive");
+      files = [];
+      skippedFiles.length = 0;
+      coverage.filesDiscovered = 0;
+      coverage.filesSkipped = 0;
+      coverage.partial = false;
+      coverage.notes = [];
+
+      const zipBuf = await fetchRepoArchiveZip(parsed.owner, parsed.repo, { signal });
+      ensureDir(env.WORKER_TMP_DIR);
+      githubTempDir = path.join(path.resolve(env.WORKER_TMP_DIR), `gh-${crypto.randomUUID()}`);
+      const zipPath = path.join(githubTempDir, "repo.zip");
+      const extractDir = path.join(githubTempDir, "extract");
+      await fs.promises.mkdir(extractDir, { recursive: true });
+      await fs.promises.writeFile(zipPath, zipBuf);
+      await extractZipToDir(zipPath, extractDir, {
+        maxEntries: env.MAX_ZIP_ENTRIES,
+        maxTotalBytes: env.MAX_ZIP_TOTAL_BYTES,
+        maxEntryBytes: env.MAX_ZIP_ENTRY_BYTES,
+        maxRatio: env.MAX_ZIP_RATIO,
+      });
+      repoMeta = { owner: parsed.owner, repo: parsed.repo, defaultBranch: "HEAD" };
+      await collectLocalFiles(extractDir, { stripTopLevel: true });
+    }
+  } else if (source.type === "upload_dir") {
+    targetLabel = source.label;
+    await collectLocalFiles(source.dir);
   } else if (source.type === "envfile") {
     targetLabel = source.label;
     coverage.filesDiscovered = 1;
@@ -276,6 +315,11 @@ export async function scanSource({ source, limits = {}, signal, onPhase }) {
     skippedFiles: skippedFiles.slice(0, 500),
     risk,
   };
+  } finally {
+    if (githubTempDir) {
+      await removePath(githubTempDir).catch(() => {});
+    }
+  }
 }
 
 function summarizeAffected(affected) {

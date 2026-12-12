@@ -14,10 +14,15 @@ const PHASES = [
   { key: "completed", label: "Completed" },
 ];
 
-function phaseIndex(status) {
+function phaseIndex(scan) {
+  const status = scan?.status;
   const idx = PHASES.findIndex((p) => p.key === status);
   if (idx >= 0) return idx;
-  if (status === "partial" || status === "failed" || status === "cancelled") return PHASES.length - 1;
+  if (status === "partial") return PHASES.length - 1;
+  if (status === "failed" || status === "cancelled") {
+    const recordedIdx = PHASES.findIndex((p) => p.key === scan?.phase);
+    return recordedIdx >= 0 ? recordedIdx : PHASES.length - 1;
+  }
   return 0;
 }
 
@@ -79,7 +84,8 @@ export function ScanStatusPage() {
   };
 
   const active = scan ? isActiveStatus(scan.status) : true;
-  const currentIdx = phaseIndex(scan?.status);
+  const currentIdx = phaseIndex(scan);
+  const recordedPhaseIdx = scan ? PHASES.findIndex((p) => p.key === scan.phase) : -1;
 
   return (
     <div>
@@ -125,9 +131,14 @@ export function ScanStatusPage() {
 
                 <div className={`space-y-3 ${active ? "sm:col-span-7" : "sm:col-span-12"}`}>
                   {PHASES.map((p, idx) => {
-                  const done = idx < currentIdx || (!active && scan.status === "completed");
+                  const isFailedOrCancelled = scan.status === "failed" || scan.status === "cancelled";
+                  const done = isFailedOrCancelled
+                    ? recordedPhaseIdx >= 0 && idx < recordedPhaseIdx
+                    : idx < currentIdx || (!active && scan.status === "completed");
                   const current = idx === currentIdx && active;
-                  const failedEnd = (scan.status === "failed" || scan.status === "cancelled" || scan.status === "partial") && idx === currentIdx;
+                  const failedEnd = isFailedOrCancelled
+                    ? idx === (recordedPhaseIdx >= 0 ? recordedPhaseIdx : PHASES.length - 1)
+                    : scan.status === "partial" && idx === currentIdx;
                   return (
                     <div key={p.key} className="flex items-start gap-3">
                       <div className={`mt-0.5 flex h-5 w-5 items-center justify-center rounded-full border text-[10px] font-semibold ${

@@ -4,7 +4,13 @@ import https from "node:https";
 import http from "node:http";
 import { URL } from "node:url";
 
-const ALLOWED_HOSTS = new Set(["api.github.com", "api.osv.dev", "github.com"]);
+const ALLOWED_HOSTS = new Set([
+  "api.github.com",
+  "api.osv.dev",
+  "github.com",
+  "codeload.github.com",
+  "raw.githubusercontent.com",
+]);
 
 function isPrivateIp(ip) {
   const kind = net.isIP(ip);
@@ -52,7 +58,7 @@ export async function assertSafeUrl(urlStr, { allowedHosts = ALLOWED_HOSTS } = {
   return { url: u, addresses: records.map((r) => r.address) };
 }
 
-// Safe request using Node http/https with validated DNS lookup. No redirects.
+// Safe request using Node http/https with validated DNS lookup. Redirects disabled unless explicitly allowed & re-validated.
 export async function safeRequest(urlStr, {
   method = "GET",
   headers = {},
@@ -61,6 +67,7 @@ export async function safeRequest(urlStr, {
   signal,
   allowedHosts = ALLOWED_HOSTS,
   maxResponseBytes = 2 * 1024 * 1024,
+  maxRedirects = 0,
 } = {}) {
   const { url } = await assertSafeUrl(urlStr, { allowedHosts });
   const lib = url.protocol === "https:" ? https : http;
@@ -86,9 +93,26 @@ export async function safeRequest(urlStr, {
         }).catch(cb);
       },
     }, (res) => {
-      // No redirects allowed
       if (res.statusCode >= 300 && res.statusCode < 400) {
+        const location = res.headers.location;
         res.resume();
+        if (maxRedirects > 0 && location) {
+          let nextUrl;
+          try { nextUrl = new URL(location, url).toString(); } catch { nextUrl = ""; }
+          if (nextUrl) {
+            safeRequest(nextUrl, {
+              method,
+              headers,
+              body,
+              timeoutMs,
+              signal,
+              allowedHosts,
+              maxResponseBytes,
+              maxRedirects: maxRedirects - 1,
+            }).then((val) => finish(null, val), (err) => finish(err));
+            return;
+          }
+        }
         return finish(Object.assign(new Error("redirect_not_allowed"), { status: res.statusCode }));
       }
       const chunks = [];

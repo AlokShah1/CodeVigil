@@ -47,6 +47,7 @@ async function processScan(scanId) {
   const controller = new AbortController();
   const signal = controller.signal;
   let cancelled = false;
+  let lastPhase = "retrieving_files";
 
   const cancelPoll = setInterval(async () => {
     try {
@@ -61,6 +62,7 @@ async function processScan(scanId) {
 
   const onPhase = async (phase, note) => {
     if (signal.aborted) return;
+    lastPhase = phase;
     await Scan.updateOne({ _id: scanId }, { $set: { status: phase, phase, progressNote: note } });
   };
 
@@ -90,7 +92,7 @@ async function processScan(scanId) {
     const fresh = await Scan.findById(scanId);
     if (!fresh) return;
     if (cancelled || (await isScanCancelRequested(scanId)) || fresh.cancelRequested) {
-      await markScan(fresh, { status: "cancelled", phase: "cancelled", progressNote: "Scan cancelled", finishedAt: new Date(), durationMs: Date.now() - startedAt.getTime() });
+      await markScan(fresh, { status: "cancelled", phase: lastPhase, progressNote: "Scan cancelled", finishedAt: new Date(), durationMs: Date.now() - startedAt.getTime() });
       return;
     }
 
@@ -131,10 +133,10 @@ async function processScan(scanId) {
     const fresh = await Scan.findById(scanId);
     if (!fresh) return;
     if (cancelled || signal.aborted || (await isScanCancelRequested(scanId)) || fresh.cancelRequested) {
-      await markScan(fresh, { status: "cancelled", phase: "cancelled", progressNote: "Scan cancelled", finishedAt: new Date(), durationMs: Date.now() - startedAt.getTime() });
+      await markScan(fresh, { status: "cancelled", phase: lastPhase, progressNote: "Scan cancelled", finishedAt: new Date(), durationMs: Date.now() - startedAt.getTime() });
     } else {
       const msg = safeErrorMessage(err);
-      await markScan(fresh, { status: "failed", phase: "failed", progressNote: "Scan failed", finishedAt: new Date(), durationMs: Date.now() - startedAt.getTime(), errorMessage: msg });
+      await markScan(fresh, { status: "failed", phase: lastPhase, progressNote: "Scan failed", finishedAt: new Date(), durationMs: Date.now() - startedAt.getTime(), errorMessage: msg });
       logger.error({ err, scanId }, "scan failed");
     }
   } finally {

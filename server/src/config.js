@@ -54,6 +54,7 @@ const baseSchema = z.object({
     .transform((v) => v === "true"),
   RESEND_TEST_EMAIL: z.string().optional(),
   GITHUB_USER_AGENT: z.string().default("CodeVigil/1.0"),
+  GITHUB_TOKEN: z.string().optional(),
   OSV_API_URL: z.string().url().default("https://api.osv.dev/v1"),
   SCAN_RETENTION_DAYS: z.coerce.number().int().positive().default(30),
   SESSION_RETENTION_DAYS: z.coerce.number().int().positive().default(30),

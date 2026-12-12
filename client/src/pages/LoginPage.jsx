@@ -37,7 +37,7 @@ export function LoginPage() {
   const [resetIsError, setResetIsError] = useState(false);
   const [resetBusy, setResetBusy] = useState(false);
 
-  const from = location.state?.from?.pathname || "/";
+  const from = location.state?.from?.pathname || "/dashboard";
   const displayError = error || oauthError;
 
   const onSubmit = async (e) => {

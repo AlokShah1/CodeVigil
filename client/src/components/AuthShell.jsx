@@ -1,5 +1,6 @@
 import React from "react";
-import { Shield, Moon, Sun } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Shield, Moon, Sun, ArrowLeft } from "lucide-react";
 import { API_BASE } from "../lib/api.js";
 import { useTheme } from "../theme/ThemeContext.jsx";
 import { Panel } from "./ui.jsx";
@@ -21,7 +22,14 @@ export function AuthShell({ title, subtitle, children, footer }) {
 
   return (
     <div className="relative min-h-screen px-4 py-8 sm:py-12">
-      <div className="mx-auto flex max-w-md justify-end pb-4">
+      <div className="mx-auto flex max-w-md items-center justify-between pb-4">
+        <Link
+          to="/"
+          className="inline-flex items-center gap-1.5 rounded-full border border-line bg-panel/80 px-3 py-1.5 text-xs font-medium text-muted backdrop-blur-md transition-colors hover:border-gold/60 hover:text-ink"
+        >
+          <ArrowLeft size={13} />
+          <span>Home</span>
+        </Link>
         <button
           type="button"
           onClick={toggleTheme}

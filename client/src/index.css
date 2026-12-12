@@ -196,6 +196,22 @@ button { font: inherit; }
   display: none;
 }
 
+.bg-3d--home .prism-stage--primary {
+  top: 96px;
+  right: clamp(20px, 8vw, 140px);
+  transform: scale(0.9);
+  translate: calc(var(--bg3d-x) * 20px) calc(var(--bg3d-y) * 16px);
+  opacity: calc(0.56 + var(--glow-boost) * 0.2);
+}
+
+.bg-3d--home .prism-stage--secondary {
+  display: none;
+}
+
+.bg-3d--home .bg-3d-spotlight {
+  opacity: 0.72;
+}
+
 .prism-aura {
   position: absolute;
   width: 320px;
@@ -350,10 +366,13 @@ button { font: inherit; }
   .orb-3d, .bg-3d-particles span, .prism-cube, .orbital-ring, .prism-core, .animate-reveal { animation: none !important; }
   .prism-stage { translate: 0 0; }
 }
-@media (max-width: 768px) {
-  .orb-3d, .bg-3d-particles span { animation: none !important; }
+@media (max-width: 768px), (hover: none) {
+  .orb-3d, .bg-3d-particles span, .prism-cube, .orbital-ring, .prism-core { animation: none !important; }
+  .prism-stage, .orb-3d { translate: 0 0 !important; }
+  .prism-rig { transform: rotateX(-12deg) rotateY(16deg) !important; }
   .bg-3d--auth .prism-stage--primary { top: 2%; right: -44px; transform: scale(0.62); }
   .bg-3d--auth .prism-stage--secondary { bottom: 2%; left: -48px; transform: scale(0.5); }
+  .bg-3d--home .prism-stage--primary { top: 72px; right: -48px; transform: scale(0.56); opacity: 0.32; }
   .bg-3d--workspace .prism-stage--primary { transform: scale(0.5); opacity: 0.25; }
 }
 

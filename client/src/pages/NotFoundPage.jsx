@@ -10,8 +10,8 @@ export function NotFoundPage() {
         <h1 className="mt-2 text-2xl font-semibold text-ink">Page not found</h1>
         <p className="mt-2 text-sm text-muted">The page you requested does not exist or may have moved.</p>
         <div className="mt-5 flex justify-center gap-3">
-          <Link to="/"><Button>Go to dashboard</Button></Link>
-          <Link to="/history"><Button variant="secondary">View history</Button></Link>
+          <Link to="/"><Button>Go home</Button></Link>
+          <Link to="/dashboard"><Button variant="secondary">Dashboard</Button></Link>
         </div>
       </div>
     </div>

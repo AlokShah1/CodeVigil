@@ -2,27 +2,38 @@ import React, { useEffect, useRef } from "react";
 import { useLocation } from "react-router-dom";
 
 const AUTH_PATHS = new Set(["/login", "/register"]);
+const HOME_PATHS = new Set(["/", "/features", "/about"]);
 
 export function Background3D() {
   const ref = useRef(null);
   const { pathname } = useLocation();
   const isAuthPage = AUTH_PATHS.has(pathname);
+  const isHomePage = HOME_PATHS.has(pathname);
 
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
 
     const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
-    if (reducedMotion) {
+    const isMobileOrCoarse = window.matchMedia?.("(max-width: 768px), (hover: none), (pointer: coarse)")?.matches;
+
+    const setStaticDefaults = () => {
       el.style.setProperty("--bg3d-x", "0");
       el.style.setProperty("--bg3d-y", "0");
       el.style.setProperty("--bg3d-rx", "0deg");
       el.style.setProperty("--bg3d-ry", "0deg");
       el.style.setProperty("--pointer-x", "50%");
       el.style.setProperty("--pointer-y", "45%");
-      el.style.setProperty("--glow-boost", "0.25");
+      el.style.setProperty("--glow-boost", "0.22");
+    };
+
+    if (reducedMotion || isMobileOrCoarse) {
+      setStaticDefaults();
       return;
     }
+
+    const maxTiltDeg = isHomePage ? 12 : 28;
+    const smoothFactor = isHomePage ? 0.05 : 0.065;
 
     let raf = 0;
     let tx = 0;
@@ -94,17 +105,16 @@ export function Background3D() {
     window.addEventListener("keydown", onKeyDown, { passive: true });
 
     const loop = () => {
-      cx += (tx - cx) * 0.065;
-      cy += (ty - cy) * 0.065;
-      cpx += (px - cpx) * 0.09;
-      cpy += (py - cpy) * 0.09;
-      currentGlow += (targetGlow - currentGlow) * 0.07;
+      cx += (tx - cx) * smoothFactor;
+      cy += (ty - cy) * smoothFactor;
+      cpx += (px - cpx) * 0.08;
+      cpy += (py - cpy) * 0.08;
+      currentGlow += (targetGlow - currentGlow) * 0.06;
 
       el.style.setProperty("--bg3d-x", cx.toFixed(4));
       el.style.setProperty("--bg3d-y", cy.toFixed(4));
-      // Invert Y for natural 3D tilt toward cursor
-      el.style.setProperty("--bg3d-rx", `${(cx * 34).toFixed(2)}deg`);
-      el.style.setProperty("--bg3d-ry", `${(-cy * 34).toFixed(2)}deg`);
+      el.style.setProperty("--bg3d-rx", `${(cx * maxTiltDeg).toFixed(2)}deg`);
+      el.style.setProperty("--bg3d-ry", `${(-cy * maxTiltDeg).toFixed(2)}deg`);
       el.style.setProperty("--pointer-x", `${cpx.toFixed(2)}%`);
       el.style.setProperty("--pointer-y", `${cpy.toFixed(2)}%`);
       el.style.setProperty("--glow-boost", currentGlow.toFixed(3));
@@ -123,11 +133,13 @@ export function Background3D() {
       window.clearTimeout(idleTimer);
       cancelAnimationFrame(raf);
     };
-  }, []);
+  }, [isHomePage]);
+
+  const modeClass = isAuthPage ? "bg-3d--auth" : isHomePage ? "bg-3d--home" : "bg-3d--workspace";
 
   return (
     <div
-      className={`bg-3d ${isAuthPage ? "bg-3d--auth" : "bg-3d--workspace"}`}
+      className={`bg-3d ${modeClass}`}
       aria-hidden="true"
       ref={ref}
     >

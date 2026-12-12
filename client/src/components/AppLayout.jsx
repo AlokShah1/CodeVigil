@@ -5,7 +5,7 @@ import { useAuth } from "../lib/auth.jsx";
 import { useTheme } from "../theme/ThemeContext.jsx";
 
 const navItems = [
-  { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
+  { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard, end: true },
   { to: "/scan", label: "New Scan", icon: Plus },
   { to: "/history", label: "History", icon: History },
   { to: "/settings", label: "Settings", icon: Settings },

@@ -11,12 +11,12 @@ export function HomePage() {
   return (
     <div>
       {/* Hero */}
-      <section className="mx-auto max-w-6xl px-4 pb-16 pt-14 sm:px-6 sm:pt-20 lg:pb-24 lg:pt-24">
+      <section className="mx-auto max-w-6xl px-4 pb-14 pt-10 sm:px-6 sm:pt-20 lg:pb-24 lg:pt-24">
         <div className="max-w-3xl animate-reveal">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-gold">
             Repository &amp; Project Security Auditing
           </p>
-          <h1 className="mt-4 text-4xl font-semibold tracking-tight text-ink sm:text-5xl sm:leading-[1.12]">
+          <h1 className="mt-4 text-3xl font-semibold leading-[1.15] tracking-tight text-ink sm:text-5xl sm:leading-[1.12]">
             Catch exposed secrets, vulnerable dependencies, and risky configs before they ship.
           </h1>
           <p className="mt-5 max-w-2xl text-base leading-relaxed text-muted sm:text-lg">

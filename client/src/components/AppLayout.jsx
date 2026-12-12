@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { NavLink, Outlet, useLocation, useNavigate, Link } from "react-router-dom";
 import {
   Shield,
@@ -13,6 +14,8 @@ import {
   Home,
   Layers,
   Info,
+  Moon,
+  Sun,
 } from "lucide-react";
 import { useAuth } from "../lib/auth.jsx";
 import { useTheme } from "../theme/ThemeContext.jsx";
@@ -56,14 +59,20 @@ export function AppLayout() {
 
   useEffect(() => {
     if (!mobileOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     const onKeyDown = (e) => {
       if (e.key === "Escape") setMobileOpen(false);
     };
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
   }, [mobileOpen]);
 
   const onLogout = async () => {
+    setMobileOpen(false);
     await logout();
     navigate("/login");
   };
@@ -79,7 +88,7 @@ export function AppLayout() {
     <>
       <div className={`mb-6 flex items-center ${isCollapsed ? "justify-center" : "justify-between gap-2 px-1"}`}>
         {!isCollapsed ? (
-          <Link to="/" onClick={() => isMobile && setMobileOpen(false)} className="flex items-center gap-3 min-w-0">
+          <Link to="/" onClick={() => isMobile && setMobileOpen(false)} className="flex min-w-0 items-center gap-3">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand text-white">
               <Shield size={18} />
             </div>
@@ -154,19 +163,45 @@ export function AppLayout() {
             <p className="text-xs font-medium text-ink">Scope reminder</p>
             <p className="mt-1 text-xs text-muted">Findings are signals, not proof of security. A clean scan is not a guarantee.</p>
           </div>
+          {isMobile ? (
+            <button
+              type="button"
+              onClick={onLogout}
+              className="flex w-full items-center justify-center gap-2 rounded-md border border-line bg-panel px-3 py-2 text-sm font-medium text-ink hover:bg-surfaceRaised"
+            >
+              <LogOut size={15} />
+              <span>Sign out</span>
+            </button>
+          ) : null}
           <div className="flex items-center gap-3 px-1 text-xs text-muted">
             <Link to="/privacy-policy" onClick={() => isMobile && setMobileOpen(false)} className="hover:text-ink hover:underline">
-              Privacy
+              Privacy Policy
             </Link>
             <span aria-hidden="true">·</span>
             <Link to="/terms-and-conditions" onClick={() => isMobile && setMobileOpen(false)} className="hover:text-ink hover:underline">
-              Terms
+              Terms &amp; Conditions
             </Link>
           </div>
         </div>
       ) : null}
     </>
   );
+
+  const mobileDrawer = mobileOpen
+    ? createPortal(
+        <div className="fixed inset-0 z-50 md:hidden" role="dialog" aria-modal="true" aria-label="Workspace navigation">
+          <div
+            className="fixed inset-0 bg-black/55 backdrop-blur-[2px] transition-opacity"
+            onClick={() => setMobileOpen(false)}
+            aria-hidden="true"
+          />
+          <aside className="fixed inset-y-0 left-0 z-10 flex w-72 max-w-[85vw] flex-col border-r border-line bg-panel px-4 py-4 shadow-2xl">
+            {renderSidebarContent(false, true)}
+          </aside>
+        </div>,
+        document.body
+      )
+    : null;
 
   return (
     <div className="min-h-screen text-ink">
@@ -182,24 +217,12 @@ export function AppLayout() {
           {renderSidebarContent(collapsed, false)}
         </aside>
 
-        {/* Mobile drawer + backdrop */}
-        {mobileOpen ? (
-          <div className="fixed inset-0 z-40 md:hidden" role="dialog" aria-modal="true" aria-label="Navigation menu">
-            <div
-              className="fixed inset-0 bg-slate-950/50 transition-opacity"
-              onClick={() => setMobileOpen(false)}
-              aria-hidden="true"
-            />
-            <aside className="fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col border-r border-line bg-panel px-4 py-4 shadow-xl">
-              {renderSidebarContent(false, true)}
-            </aside>
-          </div>
-        ) : null}
+        {mobileDrawer}
 
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="sticky top-0 z-20 border-b border-line bg-panel/95 backdrop-blur-sm">
-            <div className="flex items-center justify-between gap-4 px-4 py-3 sm:px-6">
-              <div className="flex min-w-0 items-center gap-3">
+            <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-6">
+              <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
                 <button
                   type="button"
                   onClick={() => setMobileOpen(true)}
@@ -209,20 +232,29 @@ export function AppLayout() {
                 >
                   <Menu size={18} />
                 </button>
-                <Link to="/" className="flex items-center gap-2 font-semibold text-ink md:hidden">
-                  <Shield size={18} className="text-brand" />
-                  <span>CodeVigil</span>
+                <Link to="/" className="flex min-w-0 items-center gap-2 font-semibold text-ink md:hidden">
+                  <Shield size={18} className="shrink-0 text-brand" />
+                  <span className="truncate">CodeVigil</span>
                 </Link>
                 <p className="hidden truncate text-sm text-muted md:block">
                   Scan public repositories and uploaded files for security issues.
                 </p>
               </div>
 
-              <div className="flex shrink-0 items-center gap-2.5 sm:gap-3">
-                <button onClick={toggleTheme} className="rounded-md border border-line px-3 py-2 text-sm text-ink hover:bg-surfaceRaised" aria-label="Toggle theme">
-                  <span className="text-xs">{isDark ? "Dark" : "Light"}</span>
+              <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+                <button
+                  type="button"
+                  onClick={toggleTheme}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-md border border-line bg-panel px-2.5 text-xs font-medium text-ink hover:bg-surfaceRaised"
+                  aria-label="Toggle color theme"
+                >
+                  {isDark ? <Sun size={14} className="text-gold" /> : <Moon size={14} className="text-brand" />}
+                  <span className="hidden sm:inline">{isDark ? "Light" : "Dark"}</span>
                 </button>
-                <Link to="/scan" className="inline-flex items-center gap-2 rounded-md bg-brand px-3 py-2 text-sm font-medium text-white hover:bg-brandHover">
+                <Link
+                  to="/scan"
+                  className="inline-flex h-9 items-center gap-2 rounded-md bg-brand px-3 text-sm font-medium text-white hover:bg-brandHover"
+                >
                   <ScanSearch size={16} />
                   <span className="hidden sm:inline">New scan</span>
                 </Link>
@@ -230,7 +262,12 @@ export function AppLayout() {
                   <div className="text-sm font-medium text-ink">{user?.name}</div>
                   <div className="text-xs text-muted">{user?.email}</div>
                 </div>
-                <button onClick={onLogout} className="inline-flex items-center gap-2 rounded-md border border-line px-3 py-2 text-sm text-ink hover:bg-surfaceRaised" aria-label="Sign out">
+                <button
+                  type="button"
+                  onClick={onLogout}
+                  className="inline-flex h-9 items-center gap-2 rounded-md border border-line bg-panel px-2.5 text-sm text-ink hover:bg-surfaceRaised sm:px-3"
+                  aria-label="Sign out"
+                >
                   <LogOut size={16} />
                   <span className="hidden sm:inline">Sign out</span>
                 </button>

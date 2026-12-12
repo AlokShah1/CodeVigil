@@ -35,7 +35,7 @@ export function DashboardPage() {
   const latestActive = data?.latestScan ? isActiveStatus(data.latestScan.status) : false;
 
   return (
-    <div>
+    <div className="min-w-0 w-full">
       <PageHeader
         title="Dashboard"
         description="Overview of your recent scans, open findings, and category breakdown. Results are based on configured checks and may be incomplete."
@@ -44,7 +44,7 @@ export function DashboardPage() {
 
       {error ? <div className="mb-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800 dark:border-red-500/40 dark:bg-red-950/40 dark:text-red-200">{error}</div> : null}
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         <StatCard label="Total scans" value={loading ? "—" : data?.totalScans ?? 0} detail="Scans owned by your account" />
         <StatCard label="Open critical" value={loading ? "—" : openTotals.critical} tone="critical" detail={`${totals.critical} total reported`} />
         <StatCard label="Open high" value={loading ? "—" : openTotals.high} tone="high" detail={`${totals.high} total reported`} />
@@ -53,7 +53,7 @@ export function DashboardPage() {
       </div>
 
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <Panel className="min-w-0 p-5 lg:col-span-2">
+        <Panel className="min-w-0 overflow-hidden p-5 lg:col-span-2">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
             <div>
               <h2 className="text-base font-semibold text-ink">Severity &amp; category breakdown</h2>
@@ -135,7 +135,7 @@ export function DashboardPage() {
         </Panel>
       </div>
 
-      <Panel className="mt-6 p-5">
+      <Panel className="mt-6 min-w-0 overflow-hidden p-5">
         <div className="mb-4 flex items-center justify-between gap-4">
           <div>
             <h2 className="text-base font-semibold text-ink">Recent activity</h2>

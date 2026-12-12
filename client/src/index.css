@@ -47,6 +47,7 @@ body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
+  overflow-x: clip;
   background: transparent;
 }
 
@@ -120,26 +121,30 @@ button { font: inherit; }
 
 .bg-3d--auth .prism-stage--primary {
   top: 10%;
-  right: clamp(16px, 11vw, 170px);
-  opacity: 0.7;
+  right: clamp(16px, 10vw, 150px);
+  opacity: 0.46;
 }
 
 .bg-3d--auth .prism-stage--secondary {
   bottom: 8%;
-  left: clamp(16px, 9vw, 140px);
+  left: clamp(16px, 8vw, 120px);
   transform: scale(0.72);
-  translate: calc(var(--bg3d-x) * -22px) calc(var(--bg3d-y) * -18px);
-  opacity: 0.62;
+  translate: calc(var(--bg3d-x) * -18px) calc(var(--bg3d-y) * -14px);
+  opacity: 0.38;
 }
 
-.bg-3d--workspace .prism-stage--primary {
-  top: 10%;
+.bg-3d--editorial .prism-stage--primary {
+  top: 9%;
   right: 3%;
-  transform: scale(0.62);
-  opacity: 0.16;
+  transform: scale(0.6);
+  opacity: 0.13;
 }
 
-.bg-3d--workspace .prism-stage--secondary {
+.bg-3d--editorial .prism-stage--secondary {
+  display: none;
+}
+
+.bg-3d--minimal .prism-stage {
   display: none;
 }
 
@@ -147,8 +152,8 @@ button { font: inherit; }
   top: 96px;
   right: clamp(20px, 8vw, 140px);
   transform: scale(0.86);
-  translate: calc(var(--bg3d-x) * 16px) calc(var(--bg3d-y) * 12px);
-  opacity: 0.46;
+  translate: calc(var(--bg3d-x) * 14px) calc(var(--bg3d-y) * 10px);
+  opacity: 0.42;
 }
 
 .bg-3d--home .prism-stage--secondary {
@@ -283,10 +288,10 @@ button { font: inherit; }
   .prism-cube, .orbital-ring, .prism-core { animation: none !important; }
   .prism-stage { translate: 0 0 !important; }
   .prism-rig { transform: rotateX(-12deg) rotateY(16deg) !important; }
-  .bg-3d--auth .prism-stage--primary { top: 2%; right: -44px; transform: scale(0.6); }
-  .bg-3d--auth .prism-stage--secondary { bottom: 2%; left: -48px; transform: scale(0.48); }
-  .bg-3d--home .prism-stage--primary { top: 72px; right: -48px; transform: scale(0.54); opacity: 0.28; }
-  .bg-3d--workspace .prism-stage--primary { transform: scale(0.48); opacity: 0.2; }
+  .bg-3d--auth .prism-stage--primary { top: 2%; right: -44px; transform: scale(0.56); opacity: 0.22; }
+  .bg-3d--auth .prism-stage--secondary { bottom: 2%; left: -48px; transform: scale(0.46); opacity: 0.18; }
+  .bg-3d--home .prism-stage--primary { top: 72px; right: -48px; transform: scale(0.54); opacity: 0.22; }
+  .bg-3d--editorial .prism-stage--primary { transform: scale(0.46); opacity: 0.1; }
 }
 
 /* Theme transition animation helper */

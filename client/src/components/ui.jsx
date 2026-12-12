@@ -33,9 +33,9 @@ export function StatCard({ label, value, detail, tone = "default" }) {
   };
   return (
     <Panel className="min-w-0 p-4">
-      <p className="text-sm text-muted">{label}</p>
-      <p className={`mt-2 text-2xl font-semibold ${tones[tone] || tones.default}`}>{value}</p>
-      {detail ? <p className="mt-1 text-xs text-muted">{detail}</p> : null}
+      <p className="truncate text-sm text-muted">{label}</p>
+      <p className={`mt-2 text-2xl font-semibold tabular-nums ${tones[tone] || tones.default}`}>{value}</p>
+      {detail ? <p className="mt-1 break-words text-xs text-muted">{detail}</p> : null}
     </Panel>
   );
 }

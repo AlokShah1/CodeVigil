@@ -75,7 +75,7 @@ export function AboutPage() {
       <div className="mt-14 flex flex-wrap items-center justify-between gap-4 border-t border-line pt-8">
         <div>
           <p className="text-base font-semibold text-ink">Explore the scanner or sign in</p>
-          <p className="text-sm text-muted">Authenticate with email and password or Google OAuth.</p>
+          <p className="text-sm text-muted">Authenticate with email and password, Google, or GitHub OAuth.</p>
         </div>
         <div className="flex flex-wrap gap-3">
           <Link to="/features">

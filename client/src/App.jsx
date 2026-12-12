@@ -10,6 +10,8 @@ import { RegisterPage } from "./pages/RegisterPage.jsx";
 import { HomePage } from "./pages/HomePage.jsx";
 import { FeaturesPage } from "./pages/FeaturesPage.jsx";
 import { AboutPage } from "./pages/AboutPage.jsx";
+import { PrivacyPolicyPage } from "./pages/PrivacyPolicyPage.jsx";
+import { TermsPage } from "./pages/TermsPage.jsx";
 import { DashboardPage } from "./pages/DashboardPage.jsx";
 import { NewScanPage } from "./pages/NewScanPage.jsx";
 import { ScanStatusPage } from "./pages/ScanStatusPage.jsx";
@@ -27,6 +29,8 @@ function AppRoutes() {
         <Route path="/" element={<HomePage />} />
         <Route path="/features" element={<FeaturesPage />} />
         <Route path="/about" element={<AboutPage />} />
+        <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
+        <Route path="/terms-and-conditions" element={<TermsPage />} />
       </Route>
       <Route path="/login" element={<PublicOnlyRoute><LoginPage /></PublicOnlyRoute>} />
       <Route path="/register" element={<PublicOnlyRoute><RegisterPage /></PublicOnlyRoute>} />

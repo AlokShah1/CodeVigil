@@ -4,7 +4,7 @@ import { Eye, EyeOff } from "lucide-react";
 export function Panel({ children, className = "" }) {
   return (
     <section
-      className={`rounded-xl border border-line bg-panel shadow-panel transition-colors duration-200 focus-within:border-gold/60 ${className}`}
+      className={`min-w-0 rounded-xl border border-line bg-panel shadow-panel transition-colors duration-200 focus-within:border-gold/60 ${className}`}
     >
       {children}
     </section>
@@ -32,7 +32,7 @@ export function StatCard({ label, value, detail, tone = "default" }) {
     low: "text-low",
   };
   return (
-    <Panel className="p-4">
+    <Panel className="min-w-0 p-4">
       <p className="text-sm text-muted">{label}</p>
       <p className={`mt-2 text-2xl font-semibold ${tones[tone] || tones.default}`}>{value}</p>
       {detail ? <p className="mt-1 text-xs text-muted">{detail}</p> : null}

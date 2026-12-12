@@ -1,22 +1,36 @@
-import React, { useState } from "react";
-import { Link, NavLink } from "react-router-dom";
-import { Shield, Menu, X, Moon, Sun, ArrowRight } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { Link, NavLink, useLocation } from "react-router-dom";
+import { Shield, Menu, X, Moon, Sun, ArrowRight, Home, Layers, Info } from "lucide-react";
 import { useAuth } from "../lib/auth.jsx";
 import { useTheme } from "../theme/ThemeContext.jsx";
 import { Button } from "./ui.jsx";
 
 const PUBLIC_LINKS = [
-  { to: "/", label: "Home", end: true },
-  { to: "/features", label: "Features" },
-  { to: "/about", label: "About" },
+  { to: "/", label: "Home", icon: Home, end: true },
+  { to: "/features", label: "Features", icon: Layers },
+  { to: "/about", label: "About", icon: Info },
 ];
 
 export function PublicNavbar() {
   const { user, loading, logout } = useAuth();
   const { dark, toggleTheme } = useTheme();
+  const { pathname } = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
 
   const getStartedTo = user ? "/dashboard" : "/register";
+
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") setMenuOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [menuOpen]);
 
   const navLinkClass = ({ isActive }) =>
     `rounded-md px-3 py-2 text-sm font-medium transition-colors ${
@@ -83,67 +97,105 @@ export function PublicNavbar() {
           <button
             type="button"
             onClick={toggleTheme}
-            className="inline-flex items-center justify-center rounded-md border border-line bg-panel p-2 text-ink"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-line bg-panel text-ink"
             aria-label="Toggle color theme"
           >
             {dark ? <Sun size={16} className="text-gold" /> : <Moon size={16} className="text-brand" />}
           </button>
           <button
             type="button"
-            onClick={() => setMenuOpen((v) => !v)}
-            className="inline-flex items-center justify-center rounded-md border border-line bg-panel p-2 text-ink"
-            aria-label="Toggle navigation menu"
+            onClick={() => setMenuOpen(true)}
+            className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-line bg-panel text-ink"
+            aria-label="Open navigation menu"
             aria-expanded={menuOpen}
           >
-            {menuOpen ? <X size={18} /> : <Menu size={18} />}
+            <Menu size={18} />
           </button>
         </div>
       </div>
 
+      {/* Mobile slide-over drawer matching workspace sidebar */}
       {menuOpen ? (
-        <div className="border-t border-line bg-panel px-4 py-4 md:hidden">
-          <nav aria-label="Mobile navigation" className="flex flex-col gap-1">
-            {PUBLIC_LINKS.map((item) => (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.end}
+        <div className="fixed inset-0 z-40 md:hidden" role="dialog" aria-modal="true" aria-label="Navigation menu">
+          <div
+            className="fixed inset-0 bg-slate-950/50 transition-opacity"
+            onClick={() => setMenuOpen(false)}
+            aria-hidden="true"
+          />
+          <aside className="fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col border-r border-line bg-panel px-4 py-4 shadow-xl">
+            <div className="mb-6 flex items-center justify-between gap-2 px-1">
+              <Link to="/" onClick={() => setMenuOpen(false)} className="flex items-center gap-2.5">
+                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand text-white">
+                  <Shield size={18} />
+                </div>
+                <span className="text-base font-semibold tracking-tight text-ink">CodeVigil</span>
+              </Link>
+              <button
+                type="button"
                 onClick={() => setMenuOpen(false)}
-                className={({ isActive }) =>
-                  `rounded-md px-3 py-2 text-sm font-medium ${isActive ? "bg-surfaceRaised text-brand" : "text-ink hover:bg-surfaceRaised/70"}`
-                }
+                className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-line bg-panel text-ink hover:bg-surfaceRaised"
+                aria-label="Close navigation menu"
               >
-                {item.label}
-              </NavLink>
-            ))}
-          </nav>
-          <div className="mt-4 flex flex-col gap-2 border-t border-line pt-4">
-            {loading ? null : user ? (
-              <>
-                <Link to={getStartedTo} onClick={() => setMenuOpen(false)}>
-                  <Button className="w-full">
-                    <span>Get started</span>
-                    <ArrowRight size={15} />
+                <X size={18} />
+              </button>
+            </div>
+
+            <nav aria-label="Mobile navigation" className="flex-1 space-y-1">
+              {PUBLIC_LINKS.map(({ to, label, icon: Icon, end }) => (
+                <NavLink
+                  key={to}
+                  to={to}
+                  end={end}
+                  onClick={() => setMenuOpen(false)}
+                  className={({ isActive }) =>
+                    `flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+                      isActive ? "bg-surfaceRaised text-brand" : "text-muted hover:bg-surfaceRaised hover:text-ink"
+                    }`
+                  }
+                >
+                  <Icon size={18} />
+                  <span>{label}</span>
+                </NavLink>
+              ))}
+            </nav>
+
+            <div className="mt-6 space-y-2 border-t border-line pt-4">
+              {loading ? null : user ? (
+                <>
+                  <Link to={getStartedTo} onClick={() => setMenuOpen(false)}>
+                    <Button className="w-full">
+                      <span>Get started</span>
+                      <ArrowRight size={15} />
+                    </Button>
+                  </Link>
+                  <Button variant="secondary" className="w-full" onClick={() => { setMenuOpen(false); logout(); }}>
+                    Sign out
                   </Button>
+                </>
+              ) : (
+                <>
+                  <Link to={getStartedTo} onClick={() => setMenuOpen(false)}>
+                    <Button className="w-full">
+                      <span>Get started</span>
+                      <ArrowRight size={15} />
+                    </Button>
+                  </Link>
+                  <Link to="/login" onClick={() => setMenuOpen(false)}>
+                    <Button variant="secondary" className="w-full">Sign in</Button>
+                  </Link>
+                </>
+              )}
+              <div className="flex items-center gap-3 px-1 pt-2 text-xs text-muted">
+                <Link to="/privacy-policy" onClick={() => setMenuOpen(false)} className="hover:text-ink hover:underline">
+                  Privacy Policy
                 </Link>
-                <Button variant="secondary" className="w-full" onClick={() => { setMenuOpen(false); logout(); }}>
-                  Sign out
-                </Button>
-              </>
-            ) : (
-              <>
-                <Link to={getStartedTo} onClick={() => setMenuOpen(false)}>
-                  <Button className="w-full">
-                    <span>Get started</span>
-                    <ArrowRight size={15} />
-                  </Button>
+                <span aria-hidden="true">·</span>
+                <Link to="/terms-and-conditions" onClick={() => setMenuOpen(false)} className="hover:text-ink hover:underline">
+                  Terms &amp; Conditions
                 </Link>
-                <Link to="/login" onClick={() => setMenuOpen(false)}>
-                  <Button variant="secondary" className="w-full">Sign in</Button>
-                </Link>
-              </>
-            )}
-          </div>
+              </div>
+            </div>
+          </aside>
         </div>
       ) : null}
     </header>

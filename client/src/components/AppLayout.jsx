@@ -1,5 +1,5 @@
-import React, { useEffect, useRef, useState } from "react";
-import { NavLink, Outlet, useNavigate, Link } from "react-router-dom";
+import React, { useEffect, useState } from "react";
+import { NavLink, Outlet, useLocation, useNavigate, Link } from "react-router-dom";
 import {
   Shield,
   LayoutDashboard,
@@ -17,7 +17,7 @@ import {
 import { useAuth } from "../lib/auth.jsx";
 import { useTheme } from "../theme/ThemeContext.jsx";
 
-const navItems = [
+const workspaceItems = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard, end: true },
   { to: "/scan", label: "New Scan", icon: Plus },
   { to: "/history", label: "History", icon: History },
@@ -25,7 +25,7 @@ const navItems = [
 ];
 
 const publicItems = [
-  { to: "/", label: "Home", icon: Home },
+  { to: "/", label: "Home", icon: Home, end: true },
   { to: "/features", label: "Features", icon: Layers },
   { to: "/about", label: "About", icon: Info },
 ];
@@ -34,112 +34,191 @@ export function AppLayout() {
   const { user, logout } = useAuth();
   const { toggleTheme, dark: isDark } = useTheme();
   const navigate = useNavigate();
-  const [menuOpen, setMenuOpen] = useState(false);
-  const menuRef = useRef(null);
+  const { pathname } = useLocation();
+  const [collapsed, setCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem("codevigil_sidebar_collapsed") === "true";
+    } catch {
+      return false;
+    }
+  });
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   useEffect(() => {
-    if (!menuOpen) return;
+    try {
+      localStorage.setItem("codevigil_sidebar_collapsed", String(collapsed));
+    } catch {}
+  }, [collapsed]);
+
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
     const onKeyDown = (e) => {
-      if (e.key === "Escape") setMenuOpen(false);
-    };
-    const onPointerDown = (e) => {
-      if (menuRef.current && !menuRef.current.contains(e.target)) {
-        setMenuOpen(false);
-      }
+      if (e.key === "Escape") setMobileOpen(false);
     };
     window.addEventListener("keydown", onKeyDown);
-    window.addEventListener("pointerdown", onPointerDown);
-    return () => {
-      window.removeEventListener("keydown", onKeyDown);
-      window.removeEventListener("pointerdown", onPointerDown);
-    };
-  }, [menuOpen]);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [mobileOpen]);
 
   const onLogout = async () => {
     await logout();
     navigate("/login");
   };
 
-  return (
-    <div className="min-h-screen text-ink">
-      <a className="skip-link" href="#main">Skip to content</a>
-      <div className="mx-auto flex min-h-screen max-w-[1600px]">
-        <aside className="hidden w-64 shrink-0 border-r border-line bg-panel px-4 py-5 md:block">
-          <Link to="/" className="mb-8 flex items-center gap-3 px-2">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand text-white">
-              <Shield size={20} />
+  const navLinkClass = ({ isActive }, isCollapsed = false) =>
+    `flex items-center rounded-md py-2 text-sm font-medium transition-colors ${
+      isCollapsed ? "justify-center px-2" : "gap-3 px-3"
+    } ${
+      isActive ? "bg-surfaceRaised text-brand" : "text-muted hover:bg-surfaceRaised hover:text-ink"
+    }`;
+
+  const renderSidebarContent = (isCollapsed = false, isMobile = false) => (
+    <>
+      <div className={`mb-6 flex items-center ${isCollapsed ? "justify-center" : "justify-between gap-2 px-1"}`}>
+        {!isCollapsed ? (
+          <Link to="/" onClick={() => isMobile && setMobileOpen(false)} className="flex items-center gap-3 min-w-0">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand text-white">
+              <Shield size={18} />
             </div>
-            <div>
-              <div className="text-lg font-semibold tracking-tight">CodeVigil</div>
-              <div className="text-xs text-muted">Security scanning workspace</div>
+            <div className="min-w-0">
+              <div className="truncate text-base font-semibold tracking-tight text-ink">CodeVigil</div>
+              <div className="truncate text-[11px] text-muted">Security workspace</div>
             </div>
           </Link>
-          <nav aria-label="Main navigation" className="space-y-1">
-            {navItems.map(({ to, label, icon: Icon, end }) => (
+        ) : null}
+
+        <button
+          type="button"
+          onClick={() => (isMobile ? setMobileOpen(false) : setCollapsed((v) => !v))}
+          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-line bg-panel text-ink transition-colors hover:bg-surfaceRaised"
+          aria-label={isMobile ? "Close navigation menu" : isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+          aria-expanded={isMobile ? mobileOpen : !collapsed}
+          title={isMobile ? "Close menu" : isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+        >
+          {isMobile ? <X size={18} /> : <Menu size={18} />}
+        </button>
+      </div>
+
+      <div className="flex-1 space-y-6 overflow-y-auto">
+        <div>
+          {!isCollapsed ? (
+            <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-muted">Workspace</p>
+          ) : null}
+          <nav aria-label="Workspace navigation" className="space-y-1">
+            {workspaceItems.map(({ to, label, icon: Icon, end }) => (
               <NavLink
                 key={to}
                 to={to}
                 end={end}
-                className={({ isActive }) =>
-                  `flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-                    isActive ? "bg-surfaceRaised text-brand" : "text-muted hover:bg-surfaceRaised hover:text-ink"
-                  }`
-                }
+                title={isCollapsed ? label : undefined}
+                aria-label={label}
+                onClick={() => isMobile && setMobileOpen(false)}
+                className={(state) => navLinkClass(state, isCollapsed)}
               >
-                <Icon size={18} />
-                <span>{label}</span>
+                <Icon size={18} className="shrink-0" />
+                {!isCollapsed ? <span className="truncate">{label}</span> : null}
               </NavLink>
             ))}
           </nav>
-          <div className="mt-8 rounded-lg border border-line bg-surfaceCard p-3">
+        </div>
+
+        <div className="border-t border-line pt-4">
+          {!isCollapsed ? (
+            <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-muted">Site</p>
+          ) : null}
+          <nav aria-label="Public site navigation" className="space-y-1">
+            {publicItems.map(({ to, label, icon: Icon, end }) => (
+              <NavLink
+                key={to}
+                to={to}
+                end={end}
+                title={isCollapsed ? label : undefined}
+                aria-label={label}
+                onClick={() => isMobile && setMobileOpen(false)}
+                className={(state) => navLinkClass(state, isCollapsed)}
+              >
+                <Icon size={18} className="shrink-0" />
+                {!isCollapsed ? <span className="truncate">{label}</span> : null}
+              </NavLink>
+            ))}
+          </nav>
+        </div>
+      </div>
+
+      {!isCollapsed ? (
+        <div className="mt-6 space-y-3 border-t border-line pt-4">
+          <div className="rounded-lg border border-line bg-surfaceCard p-3">
             <p className="text-xs font-medium text-ink">Scope reminder</p>
-            <p className="mt-1 text-xs text-muted">Findings are signals, not proof of security. A clean scan does not guarantee safety.</p>
+            <p className="mt-1 text-xs text-muted">Findings are signals, not proof of security. A clean scan is not a guarantee.</p>
           </div>
+          <div className="flex items-center gap-3 px-1 text-xs text-muted">
+            <Link to="/privacy-policy" onClick={() => isMobile && setMobileOpen(false)} className="hover:text-ink hover:underline">
+              Privacy
+            </Link>
+            <span aria-hidden="true">·</span>
+            <Link to="/terms-and-conditions" onClick={() => isMobile && setMobileOpen(false)} className="hover:text-ink hover:underline">
+              Terms
+            </Link>
+          </div>
+        </div>
+      ) : null}
+    </>
+  );
+
+  return (
+    <div className="min-h-screen text-ink">
+      <a className="skip-link" href="#main">Skip to content</a>
+
+      <div className="mx-auto flex min-h-screen w-full max-w-[1600px]">
+        {/* Desktop collapsible sidebar */}
+        <aside
+          className={`hidden shrink-0 border-r border-line bg-panel px-3 py-4 transition-[width] duration-200 md:sticky md:top-0 md:flex md:h-screen md:flex-col ${
+            collapsed ? "w-[72px]" : "w-64 px-4"
+          }`}
+        >
+          {renderSidebarContent(collapsed, false)}
         </aside>
 
+        {/* Mobile drawer + backdrop */}
+        {mobileOpen ? (
+          <div className="fixed inset-0 z-40 md:hidden" role="dialog" aria-modal="true" aria-label="Navigation menu">
+            <div
+              className="fixed inset-0 bg-slate-950/50 transition-opacity"
+              onClick={() => setMobileOpen(false)}
+              aria-hidden="true"
+            />
+            <aside className="fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col border-r border-line bg-panel px-4 py-4 shadow-xl">
+              {renderSidebarContent(false, true)}
+            </aside>
+          </div>
+        ) : null}
+
         <div className="flex min-w-0 flex-1 flex-col">
-          <header ref={menuRef} className="sticky top-0 z-20 border-b border-line bg-panel/95 backdrop-blur-sm">
+          <header className="sticky top-0 z-20 border-b border-line bg-panel/95 backdrop-blur-sm">
             <div className="flex items-center justify-between gap-4 px-4 py-3 sm:px-6">
-              <div className="relative flex items-center gap-3">
+              <div className="flex min-w-0 items-center gap-3">
                 <button
                   type="button"
-                  onClick={() => setMenuOpen((v) => !v)}
-                  className="rounded-md border border-line bg-panel p-2 text-ink transition-colors hover:bg-surfaceRaised"
-                  aria-label="Toggle navigation menu"
-                  aria-expanded={menuOpen}
+                  onClick={() => setMobileOpen(true)}
+                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-line bg-panel text-ink hover:bg-surfaceRaised md:hidden"
+                  aria-label="Open navigation menu"
+                  aria-expanded={mobileOpen}
                 >
-                  {menuOpen ? <X size={18} /> : <Menu size={18} />}
+                  <Menu size={18} />
                 </button>
                 <Link to="/" className="flex items-center gap-2 font-semibold text-ink md:hidden">
                   <Shield size={18} className="text-brand" />
                   <span>CodeVigil</span>
                 </Link>
-                <p className="hidden text-sm text-muted md:block">
+                <p className="hidden truncate text-sm text-muted md:block">
                   Scan public repositories and uploaded files for security issues.
                 </p>
-
-                {menuOpen ? (
-                  <nav
-                    aria-label="Site navigation"
-                    className="absolute left-0 top-full z-30 mt-2 hidden w-48 rounded-lg border border-line bg-panel p-1.5 shadow-panel md:block"
-                  >
-                    <p className="px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-muted">Pages</p>
-                    {publicItems.map(({ to, label, icon: Icon }) => (
-                      <Link
-                        key={to}
-                        to={to}
-                        onClick={() => setMenuOpen(false)}
-                        className="flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm text-ink transition-colors hover:bg-surfaceRaised hover:text-brand"
-                      >
-                        <Icon size={15} className="text-muted" />
-                        <span>{label}</span>
-                      </Link>
-                    ))}
-                  </nav>
-                ) : null}
               </div>
 
-              <div className="flex items-center gap-3">
+              <div className="flex shrink-0 items-center gap-2.5 sm:gap-3">
                 <button onClick={toggleTheme} className="rounded-md border border-line px-3 py-2 text-sm text-ink hover:bg-surfaceRaised" aria-label="Toggle theme">
                   <span className="text-xs">{isDark ? "Dark" : "Light"}</span>
                 </button>
@@ -147,7 +226,7 @@ export function AppLayout() {
                   <ScanSearch size={16} />
                   <span className="hidden sm:inline">New scan</span>
                 </Link>
-                <div className="hidden text-right sm:block">
+                <div className="hidden text-right lg:block">
                   <div className="text-sm font-medium text-ink">{user?.name}</div>
                   <div className="text-xs text-muted">{user?.email}</div>
                 </div>
@@ -157,46 +236,18 @@ export function AppLayout() {
                 </button>
               </div>
             </div>
-
-            {menuOpen ? (
-              <nav aria-label="Mobile navigation" className="border-t border-line px-4 py-3 md:hidden">
-                <div className="flex flex-wrap gap-1">
-                  {navItems.map(({ to, label, end }) => (
-                    <NavLink
-                      key={to}
-                      to={to}
-                      end={end}
-                      onClick={() => setMenuOpen(false)}
-                      className={({ isActive }) =>
-                        `whitespace-nowrap rounded-md px-3 py-1.5 text-sm ${
-                          isActive ? "bg-surfaceRaised text-brand font-medium" : "text-muted hover:text-ink"
-                        }`
-                      }
-                    >
-                      {label}
-                    </NavLink>
-                  ))}
-                </div>
-                <div className="mt-2 flex flex-wrap gap-1 border-t border-line pt-2">
-                  {publicItems.map(({ to, label }) => (
-                    <Link
-                      key={to}
-                      to={to}
-                      onClick={() => setMenuOpen(false)}
-                      className="whitespace-nowrap rounded-md px-3 py-1.5 text-sm text-muted hover:bg-surfaceRaised hover:text-ink"
-                    >
-                      {label}
-                    </Link>
-                  ))}
-                </div>
-              </nav>
-            ) : null}
           </header>
-          <main id="main" className="flex-1 px-4 py-6 sm:px-6">
+
+          <main id="main" className="min-w-0 flex-1 px-4 py-6 sm:px-6">
             <Outlet />
           </main>
-          <footer className="border-t border-line px-4 py-4 text-xs text-muted sm:px-6">
-            CodeVigil provides heuristic and advisory-based findings. Verify results before taking action. Do not treat a clean scan as a security guarantee.
+
+          <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-4 text-xs text-muted sm:px-6">
+            <span>CodeVigil provides heuristic and advisory-based findings. Verify results before taking action.</span>
+            <div className="flex items-center gap-4">
+              <Link to="/privacy-policy" className="hover:text-ink hover:underline">Privacy Policy</Link>
+              <Link to="/terms-and-conditions" className="hover:text-ink hover:underline">Terms &amp; Conditions</Link>
+            </div>
           </footer>
         </div>
       </div>

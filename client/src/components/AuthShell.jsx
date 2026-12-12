@@ -1,8 +1,8 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { Shield, Moon, Sun, ArrowLeft } from "lucide-react";
+import { Shield } from "lucide-react";
 import { API_BASE } from "../lib/api.js";
-import { useTheme } from "../theme/ThemeContext.jsx";
+import { PublicNavbar } from "./PublicNavbar.jsx";
 import { Panel } from "./ui.jsx";
 
 export function GoogleMark() {
@@ -18,56 +18,45 @@ export function GoogleMark() {
 }
 
 export function AuthShell({ title, subtitle, children, footer }) {
-  const { dark, toggleTheme } = useTheme();
-
   return (
-    <div className="relative min-h-screen px-4 py-8 sm:py-12">
-      <div className="mx-auto flex max-w-md items-center justify-between pb-4">
-        <Link
-          to="/"
-          className="inline-flex items-center gap-1.5 rounded-full border border-line bg-panel px-3 py-1.5 text-xs font-medium text-muted transition-colors hover:border-gold/60 hover:text-ink"
-        >
-          <ArrowLeft size={13} />
-          <span>Home</span>
-        </Link>
-        <button
-          type="button"
-          onClick={toggleTheme}
-          className="inline-flex items-center gap-2 rounded-full border border-line bg-panel px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:border-gold/60 hover:bg-surfaceRaised"
-          aria-label="Toggle color theme"
-        >
-          {dark ? <Sun size={14} className="text-gold" /> : <Moon size={14} className="text-brand" />}
-          <span>{dark ? "Light" : "Dark"}</span>
-        </button>
-      </div>
+    <div className="flex min-h-screen flex-col">
+      <PublicNavbar />
 
-      <div className="mx-auto max-w-md animate-reveal">
-        <div className="mb-7 text-center">
-          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-brand text-white">
-            <Shield size={24} />
+      <main className="flex-1 px-4 py-10 sm:py-12">
+        <div className="mx-auto max-w-md animate-reveal">
+          <div className="mb-7 text-center">
+            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-brand text-white">
+              <Shield size={24} />
+            </div>
+            <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">{title}</h1>
+            <p className="mt-2 text-sm text-muted">{subtitle}</p>
           </div>
-          <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">{title}</h1>
-          <p className="mt-2 text-sm text-muted">{subtitle}</p>
+
+          <Panel className="p-6 hover:border-gold/40">
+            {children}
+            <div className="mt-4 flex items-center gap-3">
+              <div className="h-px flex-1 bg-line" />
+              <span className="text-xs uppercase tracking-wider text-muted">or</span>
+              <div className="h-px flex-1 bg-line" />
+            </div>
+            <a
+              href={`${API_BASE}/api/v1/auth/google`}
+              className="mt-4 inline-flex w-full items-center justify-center gap-2.5 rounded-md border border-line bg-panel px-3 py-2.5 text-sm font-medium text-ink transition-colors duration-200 hover:border-gold/60 hover:bg-surfaceRaised"
+            >
+              <GoogleMark />
+              <span>Continue with Google</span>
+            </a>
+          </Panel>
+
+          {footer}
+
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-4 text-xs text-muted">
+            <Link to="/privacy-policy" className="hover:text-ink hover:underline">Privacy Policy</Link>
+            <span aria-hidden="true">·</span>
+            <Link to="/terms-and-conditions" className="hover:text-ink hover:underline">Terms &amp; Conditions</Link>
+          </div>
         </div>
-
-        <Panel className="p-6 hover:border-gold/40">
-          {children}
-          <div className="mt-4 flex items-center gap-3">
-            <div className="h-px flex-1 bg-line" />
-            <span className="text-xs uppercase tracking-wider text-muted">or</span>
-            <div className="h-px flex-1 bg-line" />
-          </div>
-          <a
-            href={`${API_BASE}/api/v1/auth/google`}
-            className="mt-4 inline-flex w-full items-center justify-center gap-2.5 rounded-md border border-line bg-panel px-3 py-2.5 text-sm font-medium text-ink transition-colors duration-200 hover:border-gold/60 hover:bg-surfaceRaised"
-          >
-            <GoogleMark />
-            <span>Continue with Google</span>
-          </a>
-        </Panel>
-
-        {footer}
-      </div>
+      </main>
     </div>
   );
 }

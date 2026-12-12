@@ -135,8 +135,8 @@ button { font: inherit; }
 .bg-3d--workspace .prism-stage--primary {
   top: 10%;
   right: 3%;
-  transform: scale(0.68);
-  opacity: 0.28;
+  transform: scale(0.62);
+  opacity: 0.16;
 }
 
 .bg-3d--workspace .prism-stage--secondary {

@@ -57,8 +57,8 @@ export function Background3D() {
     let tiltX = 0;
     let tiltY = 0;
 
-    const SPACING = 36;
-    const INFLUENCE_RADIUS = 165;
+    const SPACING = 24;
+    const INFLUENCE_RADIUS = 135;
 
     const buildGrid = () => {
       dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -69,14 +69,14 @@ export function Background3D() {
       canvas.style.width = `${width}px`;
       canvas.style.height = `${height}px`;
 
-      const cols = Math.ceil(width / SPACING) + 1;
-      const rows = Math.ceil(height / SPACING) + 1;
-      const offsetX = ((width % SPACING) / 2) || SPACING / 2;
-      const offsetY = ((height % SPACING) / 2) || SPACING / 2;
+      const cols = Math.floor(width / SPACING) + 2;
+      const rows = Math.floor(height / SPACING) + 2;
+      const offsetX = (width % SPACING) / 2;
+      const offsetY = (height % SPACING) / 2;
 
       dots = [];
-      for (let r = 0; r < rows; r++) {
-        for (let c = 0; c < cols; c++) {
+      for (let r = -1; r < rows; r++) {
+        for (let c = -1; c < cols; c++) {
           const x = offsetX + c * SPACING;
           const y = offsetY + r * SPACING;
           dots.push({
@@ -86,7 +86,7 @@ export function Background3D() {
             y,
             vx: 0,
             vy: 0,
-            accent: (r + c) % 3 === 0 ? "wine" : "gold",
+            accent: (Math.abs(r) + Math.abs(c)) % 3 === 0 ? "wine" : "gold",
           });
         }
       }
@@ -99,7 +99,7 @@ export function Background3D() {
       for (let i = 0; i < dots.length; i++) {
         const d = dots[i];
         ctx.beginPath();
-        ctx.arc(d.ox, d.oy, 1.15, 0, Math.PI * 2);
+        ctx.arc(d.ox, d.oy, 1.0, 0, Math.PI * 2);
         ctx.fill();
       }
     };
@@ -157,7 +157,7 @@ export function Background3D() {
     window.addEventListener("mouseleave", onPointerLeave);
     window.addEventListener("resize", onResize, { passive: true });
 
-    const maxTiltDeg = isHomePage ? 10 : 20;
+    const maxTiltDeg = isHomePage ? 8 : isAuthPage ? 14 : 6;
 
     const tick = () => {
       pointerX += (targetX - pointerX) * 0.18;
@@ -187,7 +187,7 @@ export function Background3D() {
           if (distSq < INFLUENCE_RADIUS * INFLUENCE_RADIUS && distSq > 0.001) {
             const dist = Math.sqrt(distSq);
             ratio = (1 - dist / INFLUENCE_RADIUS) * pointerStrength;
-            const push = ratio * ratio * 14;
+            const push = ratio * ratio * 9;
             destX = d.ox + (dx / dist) * push;
             destY = d.oy + (dy / dist) * push;
           }
@@ -198,10 +198,10 @@ export function Background3D() {
         d.x += d.vx;
         d.y += d.vy;
 
-        const radius = 1.1 + ratio * 1.35;
+        const radius = 0.95 + ratio * 1.05;
         if (ratio > 0.04) {
           const [r, g, b] = palette[d.accent];
-          const alpha = 0.22 + ratio * 0.65;
+          const alpha = 0.2 + ratio * 0.48;
           ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${alpha.toFixed(3)})`;
         } else {
           ctx.fillStyle = palette.base;
@@ -224,7 +224,7 @@ export function Background3D() {
       observer.disconnect();
       cancelAnimationFrame(raf);
     };
-  }, [isHomePage]);
+  }, [isHomePage, isAuthPage]);
 
   const modeClass = isAuthPage ? "bg-3d--auth" : isHomePage ? "bg-3d--home" : "bg-3d--workspace";
 

@@ -36,6 +36,8 @@ export function PublicLayout() {
             <Link to="/" className="hover:text-ink">Home</Link>
             <Link to="/features" className="hover:text-ink">Features</Link>
             <Link to="/about" className="hover:text-ink">About</Link>
+            <Link to="/privacy-policy" className="hover:text-ink">Privacy Policy</Link>
+            <Link to="/terms-and-conditions" className="hover:text-ink">Terms &amp; Conditions</Link>
             {user ? (
               <Link to="/dashboard" className="font-medium text-brand hover:underline">Dashboard</Link>
             ) : (

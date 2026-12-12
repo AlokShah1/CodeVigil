@@ -44,7 +44,7 @@ export function DashboardPage() {
 
       {error ? <div className="mb-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800 dark:border-red-500/40 dark:bg-red-950/40 dark:text-red-200">{error}</div> : null}
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
         <StatCard label="Total scans" value={loading ? "—" : data?.totalScans ?? 0} detail="Scans owned by your account" />
         <StatCard label="Open critical" value={loading ? "—" : openTotals.critical} tone="critical" detail={`${totals.critical} total reported`} />
         <StatCard label="Open high" value={loading ? "—" : openTotals.high} tone="high" detail={`${totals.high} total reported`} />
@@ -52,8 +52,8 @@ export function DashboardPage() {
         <StatCard label="Triaged findings" value={loading ? "—" : (byStatus.reviewed + byStatus.dismissed)} tone="low" detail={`${byStatus.open} open remaining`} />
       </div>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-3">
-        <Panel className="p-5 lg:col-span-2">
+      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <Panel className="min-w-0 p-5 lg:col-span-2">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
             <div>
               <h2 className="text-base font-semibold text-ink">Severity &amp; category breakdown</h2>
@@ -96,7 +96,7 @@ export function DashboardPage() {
           )}
         </Panel>
 
-        <Panel className="p-5">
+        <Panel className="min-w-0 p-5">
           <h2 className="text-base font-semibold text-ink">Latest scan</h2>
           <p className="mt-1 text-sm text-muted">Most recent scan for your account.</p>
           <div className="mt-4">

@@ -8,13 +8,13 @@ function getDotPalette() {
   const isDark = document.documentElement.classList.contains("dark");
   if (isDark) {
     return {
-      base: "rgba(189, 174, 177, 0.16)",
+      base: "rgba(189, 174, 177, 0.22)",
       gold: [213, 181, 104],
       wine: [169, 64, 90],
     };
   }
   return {
-    base: "rgba(111, 93, 97, 0.18)",
+    base: "rgba(111, 93, 97, 0.24)",
     gold: [139, 106, 51],
     wine: [122, 38, 59],
   };
@@ -57,8 +57,8 @@ export function Background3D() {
     let tiltX = 0;
     let tiltY = 0;
 
-    const SPACING = 24;
-    const INFLUENCE_RADIUS = 135;
+    const SPACING = 22;
+    const INFLUENCE_RADIUS = 260;
 
     const buildGrid = () => {
       dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -99,7 +99,7 @@ export function Background3D() {
       for (let i = 0; i < dots.length; i++) {
         const d = dots[i];
         ctx.beginPath();
-        ctx.arc(d.ox, d.oy, 1.0, 0, Math.PI * 2);
+        ctx.arc(d.ox, d.oy, 1.5, 0, Math.PI * 2);
         ctx.fill();
       }
     };
@@ -187,7 +187,7 @@ export function Background3D() {
           if (distSq < INFLUENCE_RADIUS * INFLUENCE_RADIUS && distSq > 0.001) {
             const dist = Math.sqrt(distSq);
             ratio = (1 - dist / INFLUENCE_RADIUS) * pointerStrength;
-            const push = ratio * ratio * 9;
+            const push = ratio * ratio * 16;
             destX = d.ox + (dx / dist) * push;
             destY = d.oy + (dy / dist) * push;
           }
@@ -198,10 +198,10 @@ export function Background3D() {
         d.x += d.vx;
         d.y += d.vy;
 
-        const radius = 0.95 + ratio * 1.05;
+        const radius = 1.5 + ratio * 2.1;
         if (ratio > 0.04) {
           const [r, g, b] = palette[d.accent];
-          const alpha = 0.2 + ratio * 0.48;
+          const alpha = 0.26 + ratio * 0.58;
           ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${alpha.toFixed(3)})`;
         } else {
           ctx.fillStyle = palette.base;

@@ -43,6 +43,7 @@ services:
       REDIS_URL: redis://redis:6379
       STAGING_DIR: /app/staging
       WORKER_TMP_DIR: /app/tmp
+      ENABLE_EMBEDDED_WORKER: "false"
     depends_on:
       mongo:
         condition: service_healthy
@@ -79,6 +80,7 @@ services:
       REDIS_URL: redis://redis:6379
       STAGING_DIR: /app/staging
       WORKER_TMP_DIR: /app/tmp
+      ENABLE_EMBEDDED_WORKER: "false"
     depends_on:
       mongo:
         condition: service_healthy

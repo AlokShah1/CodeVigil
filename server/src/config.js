@@ -33,6 +33,11 @@ const baseSchema = z.object({
   SCAN_MAX_FILE_BYTES: z.coerce.number().int().positive().default(512 * 1024),
   SCAN_MAX_DURATION_MS: z.coerce.number().int().positive().default(120000),
   SCAN_CONCURRENCY: z.coerce.number().int().positive().default(2),
+  ENABLE_EMBEDDED_WORKER: z.preprocess((v) => {
+    if (v === undefined || v === "") return undefined;
+    if (typeof v === "boolean") return v;
+    return String(v) !== "false";
+  }, z.boolean().optional().default(true)),
   PER_USER_ACTIVE_SCANS: z.coerce.number().int().positive().default(2),
   PER_USER_SCANS_PER_HOUR: z.coerce.number().int().positive().default(10),
   GOOGLE_CLIENT_ID: z.string().optional(),

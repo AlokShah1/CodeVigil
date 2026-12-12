@@ -5,6 +5,7 @@ import { env } from "./config.js";
 import { logger } from "./utils/logger.js";
 import { ensureDir } from "./utils/files.js";
 import { closeQueue, getRedisConnection, getScanQueue } from "./services/queue.js";
+import { startWorker } from "./worker.js";
 
 async function main() {
   ensureDir(env.STAGING_DIR);
@@ -15,15 +16,21 @@ async function main() {
   await redis.ping();
   getScanQueue();
 
+  let workerHandle = null;
+  if (env.ENABLE_EMBEDDED_WORKER) {
+    workerHandle = await startWorker();
+  }
+
   const app = createApp();
   const server = createServer(app);
   server.listen(env.PORT, () => {
-    logger.info({ port: env.PORT }, "CodeVigil API listening");
+    logger.info({ port: env.PORT, embeddedWorker: env.ENABLE_EMBEDDED_WORKER }, "CodeVigil API listening");
   });
 
   const shutdown = async () => {
     logger.info("api shutting down");
     server.close();
+    if (workerHandle) await workerHandle.close();
     await closeQueue();
     await disconnectDb();
     process.exit(0);

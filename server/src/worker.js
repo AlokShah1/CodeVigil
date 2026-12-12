@@ -1,6 +1,7 @@
 import "dotenv/config";
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { Worker } from "bullmq";
 import mongoose from "mongoose";
 import { env } from "./config.js";
@@ -8,7 +9,7 @@ import { connectDb } from "./db.js";
 import { logger } from "./utils/logger.js";
 import { Scan } from "./models/Scan.js";
 import { Finding } from "./models/Finding.js";
-import { getRedisConnection, SCAN_QUEUE_NAME, isScanCancelRequested, clearScanCancel } from "./services/queue.js";
+import { getRedisConnection, getScanQueue, scanJobId, SCAN_QUEUE_NAME, isScanCancelRequested, clearScanCancel } from "./services/queue.js";
 import { runScanJob } from "./scanner/engine.js";
 import { extractZipToDir } from "./scanner/zip.js";
 import { ensureDir, removePath } from "./utils/files.js";
@@ -161,24 +162,58 @@ function safeErrorMessage(err) {
   return "Scan failed. Please try again.";
 }
 
-async function main() {
+async function requeuePendingScans() {
+  try {
+    const queuedScans = await Scan.find({ status: "queued" }).select("_id").limit(50).lean();
+    if (!queuedScans.length) return;
+    const queue = getScanQueue();
+    for (const s of queuedScans) {
+      const scanId = s._id.toString();
+      await queue.add("scan", { scanId }, { jobId: scanJobId(scanId) });
+    }
+    logger.info({ count: queuedScans.length }, "Re-checked pending queued scans");
+  } catch (err) {
+    logger.warn({ err }, "Failed to re-check queued scans on worker startup");
+  }
+}
+
+export async function startWorker() {
   ensureDir(env.STAGING_DIR);
   ensureDir(env.WORKER_TMP_DIR);
-  await connectDb();
 
-  const worker = new Worker(SCAN_QUEUE_NAME, async (job) => {
-    const { scanId } = job.data || {};
-    if (!scanId) return;
-    await processScan(scanId);
-  }, { connection: getRedisConnection(), concurrency: env.SCAN_CONCURRENCY, lockDuration: 120000 });
+  const workerConnection = getRedisConnection().duplicate();
+  const worker = new Worker(
+    SCAN_QUEUE_NAME,
+    async (job) => {
+      const { scanId } = job.data || {};
+      if (!scanId) return;
+      await processScan(scanId);
+    },
+    { connection: workerConnection, concurrency: env.SCAN_CONCURRENCY, lockDuration: 120000 }
+  );
 
   worker.on("failed", (job, err) => logger.error({ jobId: job?.id, err }, "worker job failed"));
   worker.on("error", (err) => logger.error({ err }, "worker error"));
   logger.info({ concurrency: env.SCAN_CONCURRENCY }, "CodeVigil worker started");
 
+  await requeuePendingScans();
+
+  return {
+    worker,
+    close: async () => {
+      await worker.close();
+      await workerConnection.quit().catch(() => {});
+    },
+  };
+}
+
+async function main() {
+  await connectDb();
+  const handle = await startWorker();
+
   const shutdown = async () => {
     logger.info("worker shutting down");
-    await worker.close();
+    await handle.close();
     await mongoose.disconnect();
     process.exit(0);
   };
@@ -186,7 +221,10 @@ async function main() {
   process.on("SIGTERM", shutdown);
 }
 
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+const isEntrypoint = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isEntrypoint) {
+  main().catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
+}

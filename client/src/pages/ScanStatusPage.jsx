@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api } from "../lib/api.js";
 import { PageHeader, Panel, StatusBadge, Button, Badge } from "../components/ui.jsx";
+import { ScanWaveLoader } from "../components/ScanWaveLoader.jsx";
 import { formatDate, isActiveStatus, statusLabel } from "../lib/format.js";
 
 const PHASES = [
@@ -97,7 +98,11 @@ export function ScanStatusPage() {
 
       <div className="grid gap-6 lg:grid-cols-3">
         <Panel className="p-5 lg:col-span-2">
-          {loading && !scan ? <p className="text-sm text-muted">Loading scan...</p> : scan ? (
+          {loading && !scan ? (
+            <div className="py-4">
+              <ScanWaveLoader status="queued" note="Loading scan status..." />
+            </div>
+          ) : scan ? (
             <>
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
@@ -111,8 +116,15 @@ export function ScanStatusPage() {
                 </div>
               </div>
 
-              <div className="mt-6 space-y-3">
-                {PHASES.map((p, idx) => {
+              <div className="mt-6 grid gap-6 sm:grid-cols-12 sm:items-center">
+                {active ? (
+                  <div className="sm:col-span-5">
+                    <ScanWaveLoader status={scan.status} note={scan.progressNote} />
+                  </div>
+                ) : null}
+
+                <div className={`space-y-3 ${active ? "sm:col-span-7" : "sm:col-span-12"}`}>
+                  {PHASES.map((p, idx) => {
                   const done = idx < currentIdx || (!active && scan.status === "completed");
                   const current = idx === currentIdx && active;
                   const failedEnd = (scan.status === "failed" || scan.status === "cancelled" || scan.status === "partial") && idx === currentIdx;
@@ -136,6 +148,7 @@ export function ScanStatusPage() {
                     </div>
                   );
                 })}
+                </div>
               </div>
 
               {scan.errorMessage ? (

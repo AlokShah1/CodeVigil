@@ -264,8 +264,19 @@ button { font: inherit; }
   animation: panel-reveal 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+@keyframes scan-wave-slide {
+  from { transform: translateX(0); }
+  to { transform: translateX(-200px); }
+}
+.scan-wave-front {
+  animation: scan-wave-slide 2.6s linear infinite;
+}
+.scan-wave-back {
+  animation: scan-wave-slide 4s linear infinite reverse;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .prism-cube, .orbital-ring, .prism-core, .animate-reveal { animation: none !important; }
+  .prism-cube, .orbital-ring, .prism-core, .animate-reveal, .scan-wave-front, .scan-wave-back { animation: none !important; }
   .prism-stage { translate: 0 0; }
 }
 @media (max-width: 768px), (hover: none) {

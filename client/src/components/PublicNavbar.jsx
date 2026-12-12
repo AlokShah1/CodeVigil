@@ -1,79 +1,51 @@
 import React, { useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, NavLink } from "react-router-dom";
 import { Shield, Menu, X, Moon, Sun, ArrowRight } from "lucide-react";
 import { useAuth } from "../lib/auth.jsx";
 import { useTheme } from "../theme/ThemeContext.jsx";
 import { Button } from "./ui.jsx";
 
-export function PublicNavbar({ onNavigateSection }) {
+const PUBLIC_LINKS = [
+  { to: "/", label: "Home", end: true },
+  { to: "/features", label: "Features" },
+  { to: "/about", label: "About" },
+];
+
+export function PublicNavbar() {
   const { user, loading, logout } = useAuth();
   const { dark, toggleTheme } = useTheme();
   const [menuOpen, setMenuOpen] = useState(false);
-  const location = useLocation();
-  const navigate = useNavigate();
-
-  const handleNav = (e, targetPath, sectionId) => {
-    setMenuOpen(false);
-    if (sectionId && ["/", "/features", "/about"].includes(location.pathname)) {
-      e.preventDefault();
-      if (location.pathname !== targetPath) {
-        navigate(targetPath);
-      }
-      onNavigateSection?.(sectionId);
-    }
-  };
 
   const getStartedTo = user ? "/dashboard" : "/register";
 
+  const navLinkClass = ({ isActive }) =>
+    `rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+      isActive ? "bg-surfaceRaised text-brand" : "text-muted hover:bg-surfaceRaised/70 hover:text-ink"
+    }`;
+
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-panel/85 backdrop-blur-xl">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
-        <Link
-          to="/"
-          onClick={(e) => handleNav(e, "/", "top")}
-          className="flex items-center gap-2.5 rounded-md focus-visible:outline-none"
-        >
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-brand to-gold text-white shadow-sm">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
+        <Link to="/" className="flex items-center gap-2.5 rounded-md">
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand text-white">
             <Shield size={18} />
           </div>
           <span className="text-lg font-semibold tracking-tight text-ink">CodeVigil</span>
         </Link>
 
         <nav aria-label="Primary navigation" className="hidden items-center gap-1 md:flex">
-          <Link
-            to="/"
-            onClick={(e) => handleNav(e, "/", "top")}
-            className={`rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-              location.pathname === "/" ? "text-brand bg-surfaceRaised/70" : "text-muted hover:bg-surfaceRaised/60 hover:text-ink"
-            }`}
-          >
-            Home
-          </Link>
-          <Link
-            to="/features"
-            onClick={(e) => handleNav(e, "/features", "features")}
-            className={`rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-              location.pathname === "/features" ? "text-brand bg-surfaceRaised/70" : "text-muted hover:bg-surfaceRaised/60 hover:text-ink"
-            }`}
-          >
-            Features
-          </Link>
-          <Link
-            to="/about"
-            onClick={(e) => handleNav(e, "/about", "about")}
-            className={`rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-              location.pathname === "/about" ? "text-brand bg-surfaceRaised/70" : "text-muted hover:bg-surfaceRaised/60 hover:text-ink"
-            }`}
-          >
-            About
-          </Link>
+          {PUBLIC_LINKS.map((item) => (
+            <NavLink key={item.to} to={item.to} end={item.end} className={navLinkClass}>
+              {item.label}
+            </NavLink>
+          ))}
         </nav>
 
         <div className="hidden items-center gap-2.5 md:flex">
           <button
             type="button"
             onClick={toggleTheme}
-            className="inline-flex items-center gap-1.5 rounded-md border border-line bg-panel/90 px-2.5 py-2 text-xs font-medium text-ink transition-colors hover:bg-surfaceRaised"
+            className="inline-flex items-center gap-1.5 rounded-md border border-line bg-panel px-2.5 py-2 text-xs font-medium text-ink transition-colors hover:bg-surfaceRaised"
             aria-label="Toggle color theme"
           >
             {dark ? <Sun size={14} className="text-gold" /> : <Moon size={14} className="text-brand" />}
@@ -131,15 +103,19 @@ export function PublicNavbar({ onNavigateSection }) {
       {menuOpen ? (
         <div className="border-t border-line bg-panel/95 px-4 py-4 backdrop-blur-xl md:hidden">
           <nav aria-label="Mobile navigation" className="flex flex-col gap-1">
-            <Link to="/" onClick={(e) => handleNav(e, "/", "top")} className="rounded-md px-3 py-2 text-sm font-medium text-ink hover:bg-surfaceRaised">
-              Home
-            </Link>
-            <Link to="/features" onClick={(e) => handleNav(e, "/features", "features")} className="rounded-md px-3 py-2 text-sm font-medium text-ink hover:bg-surfaceRaised">
-              Features
-            </Link>
-            <Link to="/about" onClick={(e) => handleNav(e, "/about", "about")} className="rounded-md px-3 py-2 text-sm font-medium text-ink hover:bg-surfaceRaised">
-              About
-            </Link>
+            {PUBLIC_LINKS.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.end}
+                onClick={() => setMenuOpen(false)}
+                className={({ isActive }) =>
+                  `rounded-md px-3 py-2 text-sm font-medium ${isActive ? "bg-surfaceRaised text-brand" : "text-ink hover:bg-surfaceRaised/70"}`
+                }
+              >
+                {item.label}
+              </NavLink>
+            ))}
           </nav>
           <div className="mt-4 flex flex-col gap-2 border-t border-line pt-4">
             {loading ? null : user ? (

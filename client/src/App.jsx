@@ -2,11 +2,14 @@ import React from "react";
 import { ThemeProvider } from "./theme/ThemeContext.jsx";
 import { Routes, Route } from "react-router-dom";
 import { Background3D } from "./components/Background3D.jsx";
+import { PublicLayout } from "./components/PublicLayout.jsx";
 import { AppLayout } from "./components/AppLayout.jsx";
 import { ProtectedRoute, PublicOnlyRoute } from "./components/RouteGuards.jsx";
 import { LoginPage } from "./pages/LoginPage.jsx";
 import { RegisterPage } from "./pages/RegisterPage.jsx";
 import { HomePage } from "./pages/HomePage.jsx";
+import { FeaturesPage } from "./pages/FeaturesPage.jsx";
+import { AboutPage } from "./pages/AboutPage.jsx";
 import { DashboardPage } from "./pages/DashboardPage.jsx";
 import { NewScanPage } from "./pages/NewScanPage.jsx";
 import { ScanStatusPage } from "./pages/ScanStatusPage.jsx";
@@ -20,9 +23,11 @@ function AppRoutes() {
     <>
       <Background3D />
       <Routes>
-      <Route path="/" element={<HomePage />} />
-      <Route path="/features" element={<HomePage initialSection="features" />} />
-      <Route path="/about" element={<HomePage initialSection="about" />} />
+      <Route element={<PublicLayout />}>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/features" element={<FeaturesPage />} />
+        <Route path="/about" element={<AboutPage />} />
+      </Route>
       <Route path="/login" element={<PublicOnlyRoute><LoginPage /></PublicOnlyRoute>} />
       <Route path="/register" element={<PublicOnlyRoute><RegisterPage /></PublicOnlyRoute>} />
 

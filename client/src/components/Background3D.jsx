@@ -2,7 +2,7 @@ import React, { useEffect, useRef } from "react";
 import { useLocation } from "react-router-dom";
 
 const AUTH_PATHS = new Set(["/login", "/register"]);
-const HOME_PATHS = new Set(["/", "/features", "/about"]);
+const HOME_PATHS = new Set(["/"]);
 
 export function Background3D() {
   const ref = useRef(null);

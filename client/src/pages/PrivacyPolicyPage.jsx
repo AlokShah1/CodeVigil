@@ -19,7 +19,7 @@ export function PrivacyPolicyPage() {
             When you register or sign in with email and password, CodeVigil stores your display name, normalized email address, a bcrypt-hashed password, and email verification status. If you request email verification or a password reset, short-lived hashed tokens (15-minute expiration) are stored until used or expired.
           </p>
           <p className="mt-3">
-            When you sign in with Google, CodeVigil receives your verified email address, Google account identifier, and profile name from Google OAuth. Active sessions store a hashed refresh token, session family identifier, expiration timestamp (7-day refresh window), IP address, and browser user-agent string, alongside HttpOnly authentication cookies and a CSRF token cookie.
+            When you sign in with Google or GitHub, CodeVigil receives your verified email address, provider account identifier, and profile name from the provider. Active sessions store a hashed refresh token, session family identifier, expiration timestamp (7-day refresh window), IP address, and browser user-agent string, alongside HttpOnly authentication cookies and a CSRF token cookie.
           </p>
         </section>
 
@@ -36,7 +36,7 @@ export function PrivacyPolicyPage() {
         <section className="border-t border-line pt-8">
           <h2 className="text-lg font-semibold text-ink">3. Third-party services</h2>
           <p className="mt-2">
-            CodeVigil communicates with external services only when required by the features you use: Google OAuth (<code className="font-mono text-xs text-ink">accounts.google.com</code> and <code className="font-mono text-xs text-ink">oauth2.googleapis.com</code>) when you sign in with Google; Resend (<code className="font-mono text-xs text-ink">api.resend.com</code>) when email verification or password-reset messages are sent; GitHub (<code className="font-mono text-xs text-ink">api.github.com</code>) when scanning public GitHub repositories; and OSV.dev (<code className="font-mono text-xs text-ink">api.osv.dev</code>), which receives parsed package ecosystems, names, and resolved versions (never your source code) to check for known advisories.
+            CodeVigil communicates with external services only when required by the features you use: Google OAuth (<code className="font-mono text-xs text-ink">accounts.google.com</code> and <code className="font-mono text-xs text-ink">oauth2.googleapis.com</code>) when you sign in with Google; GitHub OAuth (<code className="font-mono text-xs text-ink">github.com</code> and <code className="font-mono text-xs text-ink">api.github.com</code> with <code className="font-mono text-xs text-ink">read:user user:email</code>) when you sign in with GitHub; Resend (<code className="font-mono text-xs text-ink">api.resend.com</code>) when email verification or password-reset messages are sent; GitHub (<code className="font-mono text-xs text-ink">api.github.com</code>) when scanning public GitHub repositories; and OSV.dev (<code className="font-mono text-xs text-ink">api.osv.dev</code>), which receives parsed package ecosystems, names, and resolved versions (never your source code) to check for known advisories.
           </p>
         </section>
 

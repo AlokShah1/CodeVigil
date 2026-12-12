@@ -1,6 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { Shield } from "lucide-react";
+import { Shield, Github } from "lucide-react";
 import { API_BASE } from "../lib/api.js";
 import { PublicNavbar } from "./PublicNavbar.jsx";
 import { Panel } from "./ui.jsx";
@@ -45,6 +45,13 @@ export function AuthShell({ title, subtitle, children, footer }) {
             >
               <GoogleMark />
               <span>Continue with Google</span>
+            </a>
+            <a
+              href={`${API_BASE}/api/v1/auth/github`}
+              className="mt-2.5 inline-flex w-full items-center justify-center gap-2.5 rounded-md border border-line bg-panel px-3 py-2.5 text-sm font-medium text-ink transition-colors duration-200 hover:border-gold/60 hover:bg-surfaceRaised"
+            >
+              <Github size={16} />
+              <span>Continue with GitHub</span>
             </a>
           </Panel>
 

@@ -9,6 +9,7 @@ const userSchema = new mongoose.Schema(
       scanRetentionDays: { type: Number, default: 30, min: 1, max: 365 },
     },
     googleId: { type: String, unique: true, sparse: true },
+    githubId: { type: String, unique: true, sparse: true },
     emailVerified: { type: Boolean, default: false },
     emailVerificationTokenHash: { type: String, default: null },
     emailVerificationExpires: { type: Date, default: null },
@@ -25,6 +26,7 @@ userSchema.methods.toSafeJSON = function () {
     name: this.name,
     emailVerified: !!this.emailVerified,
     hasGoogle: !!this.googleId,
+    hasGithub: !!this.githubId,
     settings: this.settings,
     createdAt: this.createdAt,
   };

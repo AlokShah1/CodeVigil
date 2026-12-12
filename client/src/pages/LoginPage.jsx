@@ -7,11 +7,14 @@ import { Button, TextInput, PasswordInput, Panel } from "../components/ui.jsx";
 
 const OAUTH_ERRORS = {
   google_cancelled: "Google sign-in was cancelled.",
+  github_cancelled: "GitHub sign-in was cancelled.",
   email_in_use: "This email already has a password-based account. Please sign in with your email and password.",
-  email_not_verified: "Your Google account email is not verified.",
-  invalid_state: "Google sign-in session expired. Please try again.",
+  email_not_verified: "Your account email from the OAuth provider is not verified.",
+  invalid_state: "Sign-in session expired. Please try again.",
   google_auth_unavailable: "Google sign-in is not configured on the server.",
   google_auth_failed: "Google sign-in failed. Please try again.",
+  github_auth_unavailable: "GitHub sign-in is not configured on the server.",
+  github_auth_failed: "GitHub sign-in failed. Please try again.",
 };
 
 export function LoginPage() {

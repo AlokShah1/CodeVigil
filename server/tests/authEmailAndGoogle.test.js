@@ -14,6 +14,9 @@ process.env.CSRF_SECRET = "test-csrf-secret-1234567890";
 process.env.GOOGLE_CLIENT_ID = "test-google-client-id";
 process.env.GOOGLE_CLIENT_SECRET = "test-google-client-secret";
 process.env.GOOGLE_CALLBACK_URL = "https://api.example.com/api/v1/auth/google/callback";
+process.env.GITHUB_CLIENT_ID = "test-github-client-id";
+process.env.GITHUB_CLIENT_SECRET = "test-github-client-secret";
+process.env.GITHUB_CALLBACK_URL = "https://api.example.com/api/v1/auth/github/callback";
 
 const { createApp } = await import("../src/app.js");
 const { User } = await import("../src/models/User.js");
@@ -21,6 +24,11 @@ const { Scan } = await import("../src/models/Scan.js");
 const { Finding } = await import("../src/models/Finding.js");
 const { hashToken } = await import("../src/services/authService.js");
 const { resolveGoogleUser, validateIdTokenClaims, getGoogleAuthUrl } = await import("../src/services/googleOAuth.js");
+const {
+  getGithubAuthUrl,
+  selectVerifiedGithubEmail,
+  resolveGithubUser,
+} = await import("../src/services/githubOAuth.js");
 const { sendEmail } = await import("../src/services/resend.js");
 
 function getCookie(res, name) {
@@ -283,5 +291,43 @@ describe("email flows, google oauth, csrf json, and scan security", () => {
     assert.equal(summaryRes.body.openTotals.total, 0);
     assert.equal(summaryRes.body.byType.secret, 1);
     assert.equal(summaryRes.body.byType.dependency, 1);
+  });
+
+  it("validates GitHub OAuth URL, verified email selection, state, and user resolution", async () => {
+    const authUrl = getGithubAuthUrl("gh-state-123", "https://api.example.com/api/v1/auth/github/callback");
+    assert.ok(authUrl.startsWith("https://github.com/login/oauth/authorize?"));
+    assert.ok(authUrl.includes("scope=read%3Auser+user%3Aemail"));
+    assert.ok(authUrl.includes("redirect_uri=https%3A%2F%2Fapi.example.com%2Fapi%2Fv1%2Fauth%2Fgithub%2Fcallback"));
+
+    assert.equal(
+      selectVerifiedGithubEmail([
+        { email: "unverified@example.com", primary: true, verified: false },
+        { email: "secondary@example.com", primary: false, verified: true },
+        { email: "primary@example.com", primary: true, verified: true },
+      ]),
+      "primary@example.com"
+    );
+    assert.equal(
+      selectVerifiedGithubEmail([{ email: "unverified@example.com", primary: true, verified: false }]),
+      null
+    );
+
+    const ghUser = await resolveGithubUser({ id: "gh-123", email: "Octo@Example.com", name: "Octo Cat" });
+    assert.equal(ghUser.email, "octo@example.com");
+    assert.equal(ghUser.githubId, "gh-123");
+    assert.equal(ghUser.emailVerified, true);
+
+    const agent = request.agent(app);
+    const start = await agent.get("/api/v1/auth/github");
+    assert.equal(start.status, 302);
+    assert.ok(getCookie(start, "oauth_state"));
+
+    const cancelled = await agent.get("/api/v1/auth/github/callback?error=access_denied");
+    assert.equal(cancelled.status, 302);
+    assert.ok(cancelled.headers.location.includes("/login?error=github_cancelled"));
+
+    const badState = await agent.get("/api/v1/auth/github/callback?state=wrong&code=abc");
+    assert.equal(badState.status, 302);
+    assert.ok(badState.headers.location.includes("/login?error=invalid_state"));
   });
 });

@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import { env } from "../config.js";
-import { User } from "../models/User.js";
 import { httpError } from "../middleware/errors.js";
+import { resolveOAuthCallbackUrl, resolveProviderUser } from "./oauthShared.js";
 
 const GOOGLE_CERTS_URL = "https://www.googleapis.com/oauth2/v3/certs";
 const VALID_ISSUERS = new Set(["https://accounts.google.com", "accounts.google.com"]);
@@ -14,12 +14,7 @@ export function requireGoogleConfig() {
 }
 
 export function resolveGoogleCallbackUrl(req) {
-  if (env.GOOGLE_CALLBACK_URL) return env.GOOGLE_CALLBACK_URL;
-  if (req) {
-    const proto = req.protocol || "http";
-    return `${proto}://${req.get("host")}/api/v1/auth/google/callback`;
-  }
-  return "http://localhost:4000/api/v1/auth/google/callback";
+  return resolveOAuthCallbackUrl(env.GOOGLE_CALLBACK_URL, "/api/v1/auth/google/callback", req);
 }
 
 export function getGoogleAuthUrl(state, redirectUri) {
@@ -122,24 +117,10 @@ export async function exchangeCodeForTokens(code, redirectUri) {
 }
 
 export async function resolveGoogleUser(payload) {
-  const googleId = payload.sub;
-  const email = payload.email.toLowerCase();
-  let user = await User.findOne({ googleId });
-  if (!user) {
-    const existing = await User.findOne({ email });
-    if (existing) throw httpError(409, "email_in_use", "This email already has an account. Please sign in with email.");
-    const bcrypt = (await import("bcryptjs")).default;
-    const dummyPassword = crypto.randomBytes(16).toString("hex");
-    user = await User.create({
-      name: payload.name || email,
-      email,
-      passwordHash: await bcrypt.hash(dummyPassword, 12),
-      googleId,
-      emailVerified: true,
-    });
-  } else if (!user.emailVerified) {
-    user.emailVerified = true;
-    await user.save();
-  }
-  return user;
+  return resolveProviderUser({
+    providerField: "googleId",
+    providerId: payload.sub,
+    email: payload.email,
+    name: payload.name,
+  });
 }

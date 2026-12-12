@@ -21,7 +21,7 @@ export function PublicLayout() {
         <Outlet />
       </main>
 
-      <footer className="border-t border-line bg-panel/75 backdrop-blur">
+      <footer className="border-t border-line bg-panel">
         <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-8 sm:px-6 md:flex-row md:items-center md:justify-between">
           <div>
             <div className="flex items-center gap-2 font-semibold text-ink">

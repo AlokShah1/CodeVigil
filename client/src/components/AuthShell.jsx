@@ -25,7 +25,7 @@ export function AuthShell({ title, subtitle, children, footer }) {
       <div className="mx-auto flex max-w-md items-center justify-between pb-4">
         <Link
           to="/"
-          className="inline-flex items-center gap-1.5 rounded-full border border-line bg-panel/80 px-3 py-1.5 text-xs font-medium text-muted backdrop-blur-md transition-colors hover:border-gold/60 hover:text-ink"
+          className="inline-flex items-center gap-1.5 rounded-full border border-line bg-panel px-3 py-1.5 text-xs font-medium text-muted transition-colors hover:border-gold/60 hover:text-ink"
         >
           <ArrowLeft size={13} />
           <span>Home</span>
@@ -33,7 +33,7 @@ export function AuthShell({ title, subtitle, children, footer }) {
         <button
           type="button"
           onClick={toggleTheme}
-          className="inline-flex items-center gap-2 rounded-full border border-line bg-panel/80 px-3 py-1.5 text-xs font-medium text-ink backdrop-blur-md transition-all hover:border-gold/60 hover:bg-surfaceRaised hover:shadow-glow"
+          className="inline-flex items-center gap-2 rounded-full border border-line bg-panel px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:border-gold/60 hover:bg-surfaceRaised"
           aria-label="Toggle color theme"
         >
           {dark ? <Sun size={14} className="text-gold" /> : <Moon size={14} className="text-brand" />}
@@ -43,9 +43,8 @@ export function AuthShell({ title, subtitle, children, footer }) {
 
       <div className="mx-auto max-w-md animate-reveal">
         <div className="mb-7 text-center">
-          <div className="group relative mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-brand via-brand to-gold text-white shadow-glow transition-transform duration-300 hover:scale-105">
-            <span className="absolute -inset-1 rounded-2xl bg-gradient-to-br from-gold/30 to-brand/30 opacity-60 blur-md transition-opacity group-hover:opacity-100" aria-hidden="true" />
-            <Shield size={26} className="relative" />
+          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-brand text-white">
+            <Shield size={24} />
           </div>
           <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">{title}</h1>
           <p className="mt-2 text-sm text-muted">{subtitle}</p>
@@ -60,7 +59,7 @@ export function AuthShell({ title, subtitle, children, footer }) {
           </div>
           <a
             href={`${API_BASE}/api/v1/auth/google`}
-            className="mt-4 inline-flex w-full items-center justify-center gap-2.5 rounded-md border border-line bg-panel/90 px-3 py-2.5 text-sm font-medium text-ink transition-all duration-200 hover:border-gold/60 hover:bg-surfaceRaised hover:shadow-glow"
+            className="mt-4 inline-flex w-full items-center justify-center gap-2.5 rounded-md border border-line bg-panel px-3 py-2.5 text-sm font-medium text-ink transition-colors duration-200 hover:border-gold/60 hover:bg-surfaceRaised"
           >
             <GoogleMark />
             <span>Continue with Google</span>

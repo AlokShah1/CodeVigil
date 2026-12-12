@@ -4,7 +4,7 @@ import { Eye, EyeOff } from "lucide-react";
 export function Panel({ children, className = "" }) {
   return (
     <section
-      className={`rounded-xl border border-line bg-panel/85 backdrop-blur-xl shadow-panel transition-all duration-300 focus-within:border-gold/60 focus-within:shadow-glow ${className}`}
+      className={`rounded-xl border border-line bg-panel shadow-panel transition-colors duration-200 focus-within:border-gold/60 ${className}`}
     >
       {children}
     </section>
@@ -106,8 +106,8 @@ export function StatusBadge({ status }) {
 
 export function Button({ children, variant = "primary", className = "", ...props }) {
   const styles = {
-    primary: "bg-brand text-white hover:bg-brandHover hover:shadow-glow border-transparent",
-    secondary: "bg-panel/90 text-ink hover:bg-surfaceRaised hover:border-gold/50 border-line",
+    primary: "bg-brand text-white hover:bg-brandHover border-transparent",
+    secondary: "bg-panel text-ink hover:bg-surfaceRaised hover:border-gold/50 border-line",
     danger: "bg-red-600 text-white hover:bg-red-700 border-transparent",
     ghost: "bg-transparent text-ink hover:bg-surfaceRaised border-transparent",
   };
@@ -128,7 +128,7 @@ export function TextInput({ label, error, hint, className = "", id, ...props }) 
       {label ? <span className="mb-1 block text-sm font-medium text-ink">{label}</span> : null}
       <input
         id={inputId}
-        className={`w-full rounded-md border px-3 py-2 text-sm text-ink placeholder:text-muted transition-colors focus:border-gold focus:outline-none focus:ring-2 focus:ring-gold/20 ${error ? "border-red-300 dark:border-red-500/50" : "border-line"} bg-panel/90`}
+        className={`w-full rounded-md border px-3 py-2 text-sm text-ink placeholder:text-muted transition-colors focus:border-gold focus:outline-none focus:ring-2 focus:ring-gold/20 ${error ? "border-red-300 dark:border-red-500/50" : "border-line"} bg-panel`}
         {...props}
       />
       {hint && !error ? <span className="mt-1 block text-xs text-muted">{hint}</span> : null}
@@ -151,7 +151,7 @@ export function PasswordInput({ label, error, hint, className = "", id, ...props
         <input
           id={inputId}
           type={visible ? "text" : "password"}
-          className={`w-full rounded-md border py-2 pl-3 pr-10 text-sm text-ink placeholder:text-muted transition-colors focus:border-gold focus:outline-none focus:ring-2 focus:ring-gold/20 ${error ? "border-red-300 dark:border-red-500/50" : "border-line"} bg-panel/90`}
+          className={`w-full rounded-md border py-2 pl-3 pr-10 text-sm text-ink placeholder:text-muted transition-colors focus:border-gold focus:outline-none focus:ring-2 focus:ring-gold/20 ${error ? "border-red-300 dark:border-red-500/50" : "border-line"} bg-panel`}
           {...props}
         />
         <button

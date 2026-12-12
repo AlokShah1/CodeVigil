@@ -24,7 +24,7 @@ export function PublicNavbar() {
     }`;
 
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-panel/85 backdrop-blur-xl">
+    <header className="sticky top-0 z-30 border-b border-line bg-panel/95 backdrop-blur-sm">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
         <Link to="/" className="flex items-center gap-2.5 rounded-md">
           <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand text-white">
@@ -101,7 +101,7 @@ export function PublicNavbar() {
       </div>
 
       {menuOpen ? (
-        <div className="border-t border-line bg-panel/95 px-4 py-4 backdrop-blur-xl md:hidden">
+        <div className="border-t border-line bg-panel px-4 py-4 md:hidden">
           <nav aria-label="Mobile navigation" className="flex flex-col gap-1">
             {PUBLIC_LINKS.map((item) => (
               <NavLink

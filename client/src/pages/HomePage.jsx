@@ -1,6 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, LayoutDashboard } from "lucide-react";
 import { useAuth } from "../lib/auth.jsx";
 import { Button } from "../components/ui.jsx";
 
@@ -26,7 +26,8 @@ export function HomePage() {
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <Link to={getStartedTo}>
               <Button className="px-5 py-2.5 text-base">
-                <span>Get started</span>
+                {user ? <LayoutDashboard size={17} /> : null}
+                <span>{user ? "Dashboard" : "Get started"}</span>
                 <ArrowRight size={17} />
               </Button>
             </Link>

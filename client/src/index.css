@@ -87,7 +87,7 @@ button { font: inherit; }
   }
 }
 
-/* ---------- 3D background visuals & interactive glow ---------- */
+/* ---------- 3D background visuals & dot tracker ---------- */
 .bg-3d {
   position: fixed;
   inset: 0;
@@ -98,98 +98,45 @@ button { font: inherit; }
   --bg3d-y: 0;
   --bg3d-rx: 0deg;
   --bg3d-ry: 0deg;
-  --pointer-x: 50%;
-  --pointer-y: 45%;
-  --glow-boost: 0.25;
 }
 
-.bg-3d-spotlight {
+.bg-3d-dots {
   position: absolute;
   inset: 0;
-  background:
-    radial-gradient(
-      560px circle at var(--pointer-x) var(--pointer-y),
-      color-mix(in srgb, var(--gold-accent) calc(15% + var(--glow-boost) * 20%), transparent),
-      transparent 60%
-    ),
-    radial-gradient(
-      360px circle at var(--pointer-x) var(--pointer-y),
-      color-mix(in srgb, var(--brand-primary) calc(13% + var(--glow-boost) * 20%), transparent),
-      transparent 55%
-    );
-  transition: opacity 0.3s ease;
+  display: block;
 }
-
-.bg-3d .orb-3d {
-  position: absolute;
-  border-radius: 50%;
-  filter: blur(2px);
-}
-.orb-3d.orb-a {
-  width: 46vmax;
-  height: 46vmax;
-  top: -12vmax;
-  right: -14vmax;
-  background: radial-gradient(circle at 35% 35%, var(--gold-accent), transparent 65%);
-  opacity: calc(0.18 + var(--glow-boost) * 0.12);
-  animation: orb-spin-a 70s linear infinite;
-  translate: calc(var(--bg3d-x, 0) * 26px) calc(var(--bg3d-y, 0) * 26px);
-}
-.orb-3d.orb-b {
-  width: 34vmax;
-  height: 34vmax;
-  top: 20vh;
-  left: -14vmax;
-  background: radial-gradient(circle at 35% 35%, var(--brand-primary), transparent 65%);
-  opacity: calc(0.16 + var(--glow-boost) * 0.12);
-  animation: orb-spin-b 90s linear infinite;
-  translate: calc(var(--bg3d-x, 0) * -20px) calc(var(--bg3d-y, 0) * -20px);
-}
-.orb-3d.orb-c {
-  width: 24vmax;
-  height: 24vmax;
-  bottom: -8vmax;
-  right: 18vw;
-  background: radial-gradient(circle at 35% 35%, var(--gold-accent), transparent 65%);
-  opacity: calc(0.14 + var(--glow-boost) * 0.1);
-  animation: orb-spin-c 55s linear infinite reverse;
-  translate: calc(var(--bg3d-x, 0) * 16px) calc(var(--bg3d-y, 0) * -16px);
-}
-@keyframes orb-spin-a { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-@keyframes orb-spin-b { from { transform: rotate(0deg); } to { transform: rotate(-360deg); } }
-@keyframes orb-spin-c { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 
 /* Interactive 3D Geometric Security Prism */
 .prism-stage {
   position: absolute;
-  width: 280px;
-  height: 280px;
+  width: 260px;
+  height: 260px;
   perspective: 1100px;
   display: grid;
   place-items: center;
-  translate: calc(var(--bg3d-x) * 54px) calc(var(--bg3d-y) * 44px);
+  translate: calc(var(--bg3d-x) * 28px) calc(var(--bg3d-y) * 22px);
   transition: opacity 0.4s ease;
 }
 
 .bg-3d--auth .prism-stage--primary {
   top: 10%;
   right: clamp(16px, 11vw, 170px);
-  opacity: calc(0.82 + var(--glow-boost) * 0.18);
+  opacity: 0.7;
 }
 
 .bg-3d--auth .prism-stage--secondary {
   bottom: 8%;
   left: clamp(16px, 9vw, 140px);
-  transform: scale(0.74);
-  translate: calc(var(--bg3d-x) * -42px) calc(var(--bg3d-y) * -36px);
-  opacity: calc(0.75 + var(--glow-boost) * 0.25);
+  transform: scale(0.72);
+  translate: calc(var(--bg3d-x) * -22px) calc(var(--bg3d-y) * -18px);
+  opacity: 0.62;
 }
 
 .bg-3d--workspace .prism-stage--primary {
   top: 10%;
   right: 3%;
-  transform: scale(0.72);
-  opacity: calc(0.4 + var(--glow-boost) * 0.25);
+  transform: scale(0.68);
+  opacity: 0.28;
 }
 
 .bg-3d--workspace .prism-stage--secondary {
@@ -199,85 +146,62 @@ button { font: inherit; }
 .bg-3d--home .prism-stage--primary {
   top: 96px;
   right: clamp(20px, 8vw, 140px);
-  transform: scale(0.9);
-  translate: calc(var(--bg3d-x) * 20px) calc(var(--bg3d-y) * 16px);
-  opacity: calc(0.56 + var(--glow-boost) * 0.2);
+  transform: scale(0.86);
+  translate: calc(var(--bg3d-x) * 16px) calc(var(--bg3d-y) * 12px);
+  opacity: 0.46;
 }
 
 .bg-3d--home .prism-stage--secondary {
   display: none;
 }
 
-.bg-3d--home .bg-3d-spotlight {
-  opacity: 0.72;
-}
-
-.prism-aura {
-  position: absolute;
-  width: 320px;
-  height: 320px;
-  border-radius: 50%;
-  background:
-    radial-gradient(circle, color-mix(in srgb, var(--gold-accent) calc(26% + var(--glow-boost) * 28%), transparent) 0%,
-    color-mix(in srgb, var(--brand-primary) calc(20% + var(--glow-boost) * 24%), transparent) 44%,
-    transparent 72%);
-  filter: blur(22px);
-  transform: scale(calc(0.92 + var(--glow-boost) * 0.28));
-  transition: transform 0.2s ease-out;
-}
-
 .prism-rig {
   position: relative;
-  width: 200px;
-  height: 200px;
+  width: 190px;
+  height: 190px;
   transform-style: preserve-3d;
-  transform: rotateX(var(--bg3d-ry)) rotateY(var(--bg3d-rx)) scale(calc(0.98 + var(--glow-boost) * 0.08));
+  transform: rotateX(var(--bg3d-ry)) rotateY(var(--bg3d-rx));
 }
 
 .prism-core {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 58px;
-  height: 58px;
-  margin: -29px 0 0 -29px;
+  width: 46px;
+  height: 46px;
+  margin: -23px 0 0 -23px;
   border-radius: 50%;
   background: radial-gradient(
     circle at 35% 35%,
-    color-mix(in srgb, var(--gold-accent) 90%, #fff),
-    var(--brand-primary) 68%,
+    color-mix(in srgb, var(--gold-accent) 85%, #fff),
+    var(--brand-primary) 72%,
     transparent 100%
   );
-  opacity: calc(0.62 + var(--glow-boost) * 0.38);
-  box-shadow:
-    0 0 calc(28px + var(--glow-boost) * 34px) color-mix(in srgb, var(--gold-accent) 70%, transparent),
-    0 0 calc(58px + var(--glow-boost) * 46px) color-mix(in srgb, var(--brand-primary) 60%, transparent);
-  animation: core-pulse 4.8s ease-in-out infinite;
+  opacity: 0.58;
+  animation: core-pulse 5.2s ease-in-out infinite;
 }
 
 @keyframes core-pulse {
-  0%, 100% { transform: scale(0.92); }
-  50% { transform: scale(1.1); }
+  0%, 100% { transform: scale(0.94); }
+  50% { transform: scale(1.06); }
 }
 
 .orbital-ring {
   position: absolute;
-  inset: -12px;
+  inset: -10px;
   border-radius: 50%;
   transform-style: preserve-3d;
-  border: 2px solid color-mix(in srgb, var(--gold-accent) calc(48% + var(--glow-boost) * 45%), transparent);
-  box-shadow: 0 0 calc(16px + var(--glow-boost) * 24px) color-mix(in srgb, var(--gold-accent) calc(28% + var(--glow-boost) * 32%), transparent);
+  border: 1.5px solid color-mix(in srgb, var(--gold-accent) 52%, transparent);
 }
 
 .orbital-ring-a {
-  animation: ring-orbit-a 16s linear infinite;
+  animation: ring-orbit-a 18s linear infinite;
 }
 
 .orbital-ring-b {
-  inset: -32px;
-  border-color: color-mix(in srgb, var(--brand-primary) calc(48% + var(--glow-boost) * 45%), transparent);
-  box-shadow: 0 0 calc(18px + var(--glow-boost) * 26px) color-mix(in srgb, var(--brand-primary) calc(28% + var(--glow-boost) * 32%), transparent);
-  animation: ring-orbit-b 24s linear infinite;
+  inset: -28px;
+  border-color: color-mix(in srgb, var(--brand-primary) 48%, transparent);
+  animation: ring-orbit-b 26s linear infinite;
 }
 
 @keyframes ring-orbit-a {
@@ -294,16 +218,16 @@ button { font: inherit; }
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 116px;
-  height: 116px;
-  margin: -58px 0 0 -58px;
+  width: 112px;
+  height: 112px;
+  margin: -56px 0 0 -56px;
   transform-style: preserve-3d;
-  animation: prism-spin 22s linear infinite;
+  animation: prism-spin 24s linear infinite;
 }
 
 .prism-stage--secondary .prism-cube {
   animation-direction: reverse;
-  animation-duration: 28s;
+  animation-duration: 30s;
 }
 
 @keyframes prism-spin {
@@ -315,44 +239,22 @@ button { font: inherit; }
 .cube-face {
   position: absolute;
   inset: 0;
-  border-radius: 16px;
-  border: 1.5px solid color-mix(in srgb, var(--gold-accent) calc(46% + var(--glow-boost) * 46%), transparent);
+  border-radius: 14px;
+  border: 1.5px solid color-mix(in srgb, var(--gold-accent) 48%, transparent);
   background: linear-gradient(
     135deg,
-    color-mix(in srgb, var(--brand-primary) calc(16% + var(--glow-boost) * 18%), transparent),
-    color-mix(in srgb, var(--gold-accent) calc(12% + var(--glow-boost) * 16%), transparent)
+    color-mix(in srgb, var(--brand-primary) 12%, transparent),
+    color-mix(in srgb, var(--gold-accent) 8%, transparent)
   );
-  box-shadow:
-    inset 0 0 calc(18px + var(--glow-boost) * 20px) color-mix(in srgb, var(--gold-accent) calc(20% + var(--glow-boost) * 22%), transparent),
-    0 0 calc(16px + var(--glow-boost) * 24px) color-mix(in srgb, var(--brand-primary) calc(20% + var(--glow-boost) * 26%), transparent);
   backface-visibility: visible;
 }
 
-.face-front  { transform: translateZ(58px); }
-.face-back   { transform: rotateY(180deg) translateZ(58px); }
-.face-right  { transform: rotateY(90deg) translateZ(58px); }
-.face-left   { transform: rotateY(-90deg) translateZ(58px); }
-.face-top    { transform: rotateX(90deg) translateZ(58px); }
-.face-bottom { transform: rotateX(-90deg) translateZ(58px); }
-
-.bg-3d-particles { position: absolute; inset: 0; }
-.bg-3d-particles span {
-  position: absolute;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--gold-accent);
-  opacity: calc(0.35 + var(--glow-boost) * 0.4);
-  box-shadow: 0 0 calc(10px + var(--glow-boost) * 12px) var(--gold-accent);
-  animation: bg3d-float 9s ease-in-out infinite;
-}
-.bg-3d-particles span:nth-child(1) { top: 18%; left: 12%; animation-delay: 0s; }
-.bg-3d-particles span:nth-child(2) { top: 68%; left: 22%; animation-delay: -2s; }
-.bg-3d-particles span:nth-child(3) { top: 32%; left: 82%; animation-delay: -4s; }
-.bg-3d-particles span:nth-child(4) { top: 78%; left: 70%; animation-delay: -6s; }
-.bg-3d-particles span:nth-child(5) { top: 24%; left: 46%; animation-delay: -3s; }
-.bg-3d-particles span:nth-child(6) { top: 82%; left: 42%; animation-delay: -7s; }
-@keyframes bg3d-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-24px); } }
+.face-front  { transform: translateZ(56px); }
+.face-back   { transform: rotateY(180deg) translateZ(56px); }
+.face-right  { transform: rotateY(90deg) translateZ(56px); }
+.face-left   { transform: rotateY(-90deg) translateZ(56px); }
+.face-top    { transform: rotateX(90deg) translateZ(56px); }
+.face-bottom { transform: rotateX(-90deg) translateZ(56px); }
 
 @keyframes panel-reveal {
   from { opacity: 0; transform: translateY(8px); }
@@ -363,17 +265,17 @@ button { font: inherit; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .orb-3d, .bg-3d-particles span, .prism-cube, .orbital-ring, .prism-core, .animate-reveal { animation: none !important; }
+  .prism-cube, .orbital-ring, .prism-core, .animate-reveal { animation: none !important; }
   .prism-stage { translate: 0 0; }
 }
 @media (max-width: 768px), (hover: none) {
-  .orb-3d, .bg-3d-particles span, .prism-cube, .orbital-ring, .prism-core { animation: none !important; }
-  .prism-stage, .orb-3d { translate: 0 0 !important; }
+  .prism-cube, .orbital-ring, .prism-core { animation: none !important; }
+  .prism-stage { translate: 0 0 !important; }
   .prism-rig { transform: rotateX(-12deg) rotateY(16deg) !important; }
-  .bg-3d--auth .prism-stage--primary { top: 2%; right: -44px; transform: scale(0.62); }
-  .bg-3d--auth .prism-stage--secondary { bottom: 2%; left: -48px; transform: scale(0.5); }
-  .bg-3d--home .prism-stage--primary { top: 72px; right: -48px; transform: scale(0.56); opacity: 0.32; }
-  .bg-3d--workspace .prism-stage--primary { transform: scale(0.5); opacity: 0.25; }
+  .bg-3d--auth .prism-stage--primary { top: 2%; right: -44px; transform: scale(0.6); }
+  .bg-3d--auth .prism-stage--secondary { bottom: 2%; left: -48px; transform: scale(0.48); }
+  .bg-3d--home .prism-stage--primary { top: 72px; right: -48px; transform: scale(0.54); opacity: 0.28; }
+  .bg-3d--workspace .prism-stage--primary { transform: scale(0.48); opacity: 0.2; }
 }
 
 /* Theme transition animation helper */

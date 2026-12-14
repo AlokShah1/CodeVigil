@@ -150,7 +150,7 @@ export async function fetchBlobRaw(owner, repo, sha, { filePath, ref, signal, ma
   return Buffer.from(res.body);
 }
 
-export async function fetchRepoArchiveZip(owner, repo, { ref = "HEAD", signal, maxBytes = env.MAX_ZIP_TOTAL_BYTES, timeoutMs = 30000 } = {}) {
+export async function fetchRepoArchiveZip(owner, repo, { ref = "HEAD", signal, maxBytes = Math.max(env.MAX_ZIP_TOTAL_BYTES, 50 * 1024 * 1024), timeoutMs = 30000 } = {}) {
   const url = `https://codeload.github.com/${owner}/${repo}/zip/${encodeURIComponent(ref)}`;
   const res = await safeRequest(url, {
     method: "GET",

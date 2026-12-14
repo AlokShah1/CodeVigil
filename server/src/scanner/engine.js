@@ -154,14 +154,39 @@ export async function scanSource({ source, limits = {}, signal, onPhase }) {
       const extractDir = path.join(githubTempDir, "extract");
       await fs.promises.mkdir(extractDir, { recursive: true });
       await fs.promises.writeFile(zipPath, zipBuf);
-      await extractZipToDir(zipPath, extractDir, {
-        maxEntries: env.MAX_ZIP_ENTRIES,
-        maxTotalBytes: env.MAX_ZIP_TOTAL_BYTES,
-        maxEntryBytes: env.MAX_ZIP_ENTRY_BYTES,
+      const maxFiles = limits.maxFiles || env.SCAN_MAX_FILES;
+      const maxTotal = limits.maxTotalBytes || env.SCAN_MAX_TOTAL_BYTES;
+      const maxFile = limits.maxFileBytes || env.SCAN_MAX_FILE_BYTES;
+      const zipRes = await extractZipToDir(zipPath, extractDir, {
+        maxEntries: 10000,
+        maxTotalBytes: maxTotal,
+        maxEntryBytes: maxFile,
+        maxExtractedFiles: maxFiles,
         maxRatio: env.MAX_ZIP_RATIO,
+        shouldExtract: isSupportedFile,
+        stripTopLevel: true,
+        skipSymlinks: true,
+        skipNestedZips: true,
+        skipOversized: true,
+        stopAtLimit: true,
       });
       repoMeta = { owner: parsed.owner, repo: parsed.repo, defaultBranch: "HEAD" };
-      await collectLocalFiles(extractDir, { stripTopLevel: true });
+      coverage.filesDiscovered = zipRes.filesDiscovered;
+      for (const s of zipRes.skipped) {
+        skippedFiles.push(s);
+        coverage.filesSkipped++;
+      }
+      if (zipRes.truncated) {
+        coverage.partial = true;
+        coverage.notes.push("Repository archive reached scan limits; some files were not scanned.");
+      }
+      for (const item of zipRes.extracted) {
+        const relPath = item.logicalPath || item.path.replace(/^[^/]+\//, "");
+        files.push({
+          path: relPath,
+          getText: async () => readTextFileBounded(item.absPath, maxFile),
+        });
+      }
     }
   } else if (source.type === "upload_dir") {
     targetLabel = source.label;

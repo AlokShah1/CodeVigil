@@ -160,6 +160,7 @@ function safeErrorMessage(err) {
   if (msg.startsWith("github_http_404")) return "Repository not found or not publicly accessible.";
   if (msg.startsWith("github_rate_limited")) return "GitHub rate limit was reached. Please try again later.";
   if (msg.startsWith("github_")) return "GitHub API request failed. Please try again later.";
+  if (msg === "response_too_large") return "Repository archive exceeds the maximum downloadable size limit.";
   if (msg === "scan_timeout") return "Scan exceeded time limit.";
   return "Scan failed. Please try again.";
 }

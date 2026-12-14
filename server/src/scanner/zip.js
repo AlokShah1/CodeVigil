@@ -38,14 +38,26 @@ export async function extractZipToDir(zipPath, destDir, limits = {}) {
     maxTotalBytes = env.MAX_ZIP_TOTAL_BYTES,
     maxEntryBytes = env.MAX_ZIP_ENTRY_BYTES,
     maxRatio = env.MAX_ZIP_RATIO,
+    maxExtractedFiles = Infinity,
+    shouldExtract = null,
+    stripTopLevel = false,
+    skipSymlinks = false,
+    skipNestedZips = false,
+    skipOversized = false,
+    stopAtLimit = false,
   } = limits;
 
   await fs.promises.mkdir(destDir, { recursive: true });
   const zip = await openZip(zipPath);
   const extracted = [];
+  const skipped = [];
   const seen = new Set();
   let totalBytes = 0;
   let entryCount = 0;
+  let filesDiscovered = 0;
+  let truncated = false;
+
+  const toLogicalPath = (p) => (stripTopLevel ? p.replace(/^[^/]+\//, "") : p);
 
   try {
     await new Promise((resolve, reject) => {
@@ -62,7 +74,10 @@ export async function extractZipToDir(zipPath, destDir, limits = {}) {
       zip.on("entry", (entry) => {
         (async () => {
           entryCount++;
-          if (entryCount > maxEntries) return done(new Error(`zip_too_many_entries:${maxEntries}`));
+          if (entryCount > maxEntries) {
+            if (stopAtLimit) { truncated = true; return done(); }
+            return done(new Error(`zip_too_many_entries:${maxEntries}`));
+          }
 
           const norm = normalizeZipPath(entry.fileName);
           if (!norm.ok) return done(new Error(`zip_unsafe_path:${norm.reason}:${entry.fileName}`));
@@ -74,17 +89,60 @@ export async function extractZipToDir(zipPath, destDir, limits = {}) {
           if (seen.has(norm.path)) return done(new Error(`zip_duplicate_path:${norm.path}`));
           seen.add(norm.path);
 
-          // reject directory traversal trick via symlinks/hard links
-          if (isSymlink(entry)) return done(new Error(`zip_symlink_not_allowed:${norm.path}`));
           const fileName = entry.fileName;
           const isDir = /\/$/.test(fileName);
+          const logicalPath = toLogicalPath(norm.path);
+
+          // reject directory traversal trick via symlinks/hard links
+          if (isSymlink(entry)) {
+            if (skipSymlinks) {
+              if (!isDir) { filesDiscovered++; skipped.push({ path: logicalPath, reason: "symlink" }); }
+              zip.readEntry();
+              return;
+            }
+            return done(new Error(`zip_symlink_not_allowed:${norm.path}`));
+          }
 
           // nested archive / encrypted
           if (entry.generalPurposeBitFlag & 0x0001) return done(new Error("zip_encrypted_not_allowed"));
-          if (!isDir && /\.zip$/i.test(norm.path)) return done(new Error("zip_nested_archive_not_allowed"));
+          if (!isDir && /\.zip$/i.test(norm.path)) {
+            if (skipNestedZips) {
+              filesDiscovered++;
+              zip.readEntry();
+              return;
+            }
+            return done(new Error("zip_nested_archive_not_allowed"));
+          }
+
+          if (isDir) {
+            if (!shouldExtract) {
+              await fs.promises.mkdir(outPath, { recursive: true });
+            }
+            zip.readEntry();
+            return;
+          }
+
+          filesDiscovered++;
+
+          if (shouldExtract && (!logicalPath || !shouldExtract(logicalPath))) {
+            zip.readEntry();
+            return;
+          }
+
+          if (extracted.length >= maxExtractedFiles) {
+            truncated = true;
+            if (stopAtLimit) return done();
+            zip.readEntry();
+            return;
+          }
 
           // size checks from metadata (not trusted alone)
           if (typeof entry.uncompressedSize === "number" && entry.uncompressedSize > maxEntryBytes) {
+            if (skipOversized) {
+              skipped.push({ path: logicalPath, reason: "file_too_large" });
+              zip.readEntry();
+              return;
+            }
             return done(new Error(`zip_entry_too_large:${norm.path}`));
           }
           if (typeof entry.compressedSize === "number" && entry.compressedSize > 0 && typeof entry.uncompressedSize === "number") {
@@ -93,9 +151,9 @@ export async function extractZipToDir(zipPath, destDir, limits = {}) {
               return done(new Error(`zip_suspicious_ratio:${norm.path}`));
             }
           }
-
-          if (isDir) {
-            await fs.promises.mkdir(outPath, { recursive: true });
+          if (stopAtLimit && typeof entry.uncompressedSize === "number" && totalBytes + entry.uncompressedSize > maxTotalBytes) {
+            truncated = true;
+            skipped.push({ path: logicalPath, reason: "total_size_limit" });
             zip.readEntry();
             return;
           }
@@ -105,21 +163,52 @@ export async function extractZipToDir(zipPath, destDir, limits = {}) {
           zip.openReadStream(entry, (err, stream) => {
             if (err) return done(err);
             let written = 0;
+            let abortedEntry = false;
             const out = fs.createWriteStream(outPath, { flags: "wx" });
             const cleanupOnError = (e) => {
+              if (abortedEntry) return;
+              abortedEntry = true;
               try { stream.destroy(); } catch {}
               try { out.destroy(); } catch {}
               done(e);
             };
+            const skipEntryCleanly = async (reason, finishAfter = false) => {
+              if (abortedEntry) return;
+              abortedEntry = true;
+              totalBytes = Math.max(0, totalBytes - written);
+              try { stream.destroy(); } catch {}
+              try { out.destroy(); } catch {}
+              if (!out.closed) {
+                await new Promise((r) => {
+                  out.once("close", r);
+                  setTimeout(r, 50);
+                });
+              }
+              await fs.promises.unlink(outPath).catch(() => {});
+              skipped.push({ path: logicalPath, reason });
+              if (finishAfter) done();
+              else zip.readEntry();
+            };
+
             stream.on("data", (chunk) => {
+              if (abortedEntry) return;
               written += chunk.length;
               totalBytes += chunk.length;
               if (written > maxEntryBytes) {
                 stream.pause();
+                if (skipOversized) {
+                  void skipEntryCleanly("file_too_large");
+                  return;
+                }
                 return cleanupOnError(new Error(`zip_entry_too_large:${norm.path}`));
               }
               if (totalBytes > maxTotalBytes) {
                 stream.pause();
+                if (stopAtLimit) {
+                  truncated = true;
+                  void skipEntryCleanly("total_size_limit", true);
+                  return;
+                }
                 return cleanupOnError(new Error("zip_total_too_large"));
               }
               // ratio check on actual bytes (metadata can lie)
@@ -132,7 +221,8 @@ export async function extractZipToDir(zipPath, destDir, limits = {}) {
             stream.on("error", cleanupOnError);
             out.on("error", cleanupOnError);
             out.on("finish", () => {
-              extracted.push({ path: norm.path, size: written, absPath: outPath });
+              if (abortedEntry) return;
+              extracted.push({ path: norm.path, logicalPath, size: written, absPath: outPath });
               zip.readEntry();
             });
             stream.pipe(out);
@@ -146,7 +236,7 @@ export async function extractZipToDir(zipPath, destDir, limits = {}) {
     try { zip.close(); } catch {}
   }
 
-  return { extracted, totalBytes, entryCount };
+  return { extracted, skipped, totalBytes, entryCount, filesDiscovered, truncated };
 }
 
 export async function listFilesRecursive(dir, { maxFiles = 2000 } = {}) {

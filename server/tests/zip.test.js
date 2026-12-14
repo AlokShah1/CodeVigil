@@ -51,6 +51,32 @@ describe("zip safety", () => {
     const out = path.join(dir, "out");
     await assert.rejects(() => extractZipToDir(zipPath, out, { maxEntries: 1 }), /zip_too_many_entries/);
   });
+
+  it("filters unsupported/oversized entries for GitHub archives without failing", async () => {
+    const dir = makeTempDir();
+    const zipPath = path.join(dir, "repo.zip");
+    createZip(zipPath, [
+      { name: "Repo-HEAD/src/app.js", content: "console.log('ok');" },
+      { name: "Repo-HEAD/assets/banner.png", content: "x".repeat(4096) },
+      { name: "Repo-HEAD/assets/fixture.zip", content: "PKfake" },
+      { name: "Repo-HEAD/src/huge.js", content: "y".repeat(2048) },
+    ]);
+    const out = path.join(dir, "out");
+    const res = await extractZipToDir(zipPath, out, {
+      maxEntryBytes: 512,
+      shouldExtract: (p) => p.endsWith(".js"),
+      stripTopLevel: true,
+      skipSymlinks: true,
+      skipNestedZips: true,
+      skipOversized: true,
+      stopAtLimit: true,
+    });
+    assert.equal(res.extracted.length, 1);
+    assert.equal(res.extracted[0].logicalPath, "src/app.js");
+    assert.equal(res.skipped.length, 1);
+    assert.equal(res.skipped[0].logicalPath || res.skipped[0].path, "src/huge.js");
+    assert.equal(res.skipped[0].reason, "file_too_large");
+  });
 });
 
 function buildZipSlip() {
